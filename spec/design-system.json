@@ -1,6 +1,7 @@
 {
   "name": "Widgery",
   "version": "1.0.0",
+  "author": "https://yassinr.me",
   "description": "Monochrome iOS 26 Liquid Glass design system and shared Scriptable runtime for cohesive Home Screen and Lock Screen widgets.",
   "homepage": "https://widgery.pages.dev",
   "repository": "https://github.com/yvs1n/widgery",

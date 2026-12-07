@@ -4,107 +4,194 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Widgery — Liquid Glass Design System for Scriptable</title>
-  <meta name="description" content="Hosted monochrome Liquid Glass design system, shared WidgeryKit runtime, and iOS Scriptable widgets for Home Screen and Lock Screen.">
+  <title>Widgery — Liquid Glass Design System for Scriptable · yassinr.me</title>
+  <meta name="description" content="Hosted monochrome Liquid Glass design system, shared WidgeryKit runtime, and iOS Scriptable widgets by yassinr.me.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2316181d'/%3E%3Crect x='7' y='7' width='7' height='7' rx='2' fill='%23fff'/%3E%3Crect x='18' y='7' width='7' height='7' rx='2' fill='%23fff'/%3E%3Crect x='7' y='18' width='7' height='7' rx='2' fill='%23fff'/%3E%3Crect x='18' y='18' width='7' height='7' rx='2' fill='%23fff' opacity='.35'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
+  <!-- Inline SF-Symbol-matched Monochrome Icon Sprite (zero emojis) -->
+  <svg xmlns="http://www.w3.org/2000/svg" hidden aria-hidden="true">
+    <symbol id="sf-sun-haze" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 5v2M5.6 7.6l1.4 1.4M18.4 7.6l-1.4 1.4M8 14a4 4 0 0 1 8 0"/>
+      <path d="M3 16h18M5 19h14"/>
+    </symbol>
+    <symbol id="sf-sunrise" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v5M9.5 5.5 12 3l2.5 2.5"/>
+      <path d="M4.9 10.9l1.4 1.4M19.1 10.9l-1.4 1.4M8 16a4 4 0 0 1 8 0M3 18h18"/>
+    </symbol>
+    <symbol id="sf-sun-max" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="4" fill="currentColor" fill-opacity="0.9"/>
+      <path d="M12 2.5v2.5M12 19v2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2.5 12H5M19 12h2.5M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>
+    </symbol>
+    <symbol id="sf-sun-min" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3.5" fill="currentColor" fill-opacity="0.85"/>
+      <path d="M12 5v1.5M12 17.5V19M5 12h1.5M17.5 12H19M7 7l1 1M16 16l1 1M7 17l1-1M16 8l1-1"/>
+    </symbol>
+    <symbol id="sf-sunset" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 8V3M9.5 5.5 12 8l2.5-2.5"/>
+      <path d="M4.9 10.9l1.4 1.4M19.1 10.9l-1.4 1.4M8 16a4 4 0 0 1 8 0M3 18h18"/>
+    </symbol>
+    <symbol id="sf-moon-stars" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14.5 4.2A7.5 7.5 0 1 0 20 15.6a6.2 6.2 0 0 1-5.5-11.4Z" fill="currentColor" fill-opacity="0.9"/>
+      <path d="M18.5 4.5v2M17.5 5.5h2M20.5 9v1.6M19.7 9.8h1.6"/>
+    </symbol>
+    <symbol id="sf-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3.5" y="5" width="17" height="15.5" rx="3"/>
+      <path d="M3.5 9.5h17M8 3.2v3M16 3.2v3"/>
+    </symbol>
+    <symbol id="sf-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+      <circle cx="12" cy="12" r="8.5"/>
+    </symbol>
+    <symbol id="sf-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2"/>
+      <path d="M9 4.5v15M15 4.5v15"/>
+    </symbol>
+  </svg>
+
+  <!-- Optional 12-Column Visual Guide Overlay -->
+  <div id="grid-overlay" class="grid-overlay" hidden aria-hidden="true">
+    <div class="container grid-12">
+      <div class="grid-guide-col"></div><div class="grid-guide-col"></div><div class="grid-guide-col"></div><div class="grid-guide-col"></div>
+      <div class="grid-guide-col"></div><div class="grid-guide-col"></div><div class="grid-guide-col"></div><div class="grid-guide-col"></div>
+      <div class="grid-guide-col"></div><div class="grid-guide-col"></div><div class="grid-guide-col"></div><div class="grid-guide-col"></div>
+    </div>
+  </div>
+
   <header class="site-header">
-    <div class="container nav-inner">
-      <a class="brand" href="#">
-        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
-        <span>Widgery</span>
-      </a>
-      <nav class="nav-links" aria-label="Primary">
+    <div class="container grid-12 nav-bar">
+      <div class="col-5 col-md-6 col-sm-12 brand-group">
+        <a class="brand" href="#">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+          <span>Widgery</span>
+        </a>
+        <a class="author-chip" href="https://yassinr.me" target="_blank" rel="noopener">yassinr.me</a>
+      </div>
+      <nav class="col-7 col-md-6 col-sm-12 nav-links" aria-label="Primary">
         <a class="nav-link" href="#previews">Previews</a>
-        <a class="nav-link" href="#architecture">How it works</a>
+        <a class="nav-link" href="#architecture">Architecture</a>
         <a class="nav-link" href="#agent">For Agents</a>
         <a class="nav-link" href="#widgets">Widgets</a>
         <a class="nav-link" href="https://github.com/yvs1n/widgery" target="_blank" rel="noopener">GitHub</a>
+        <button id="grid-toggle" type="button" class="grid-toggle-btn" aria-pressed="false" title="Toggle 12-column design grid">
+          <svg class="sf-icon" width="13" height="13" aria-hidden="true"><use href="#sf-grid"/></svg>
+          <span>12-Col</span>
+        </button>
       </nav>
     </div>
   </header>
 
   <main>
-    <!-- HERO -->
+    <!-- HERO (7 / 5 split on 12-col grid) -->
     <section class="hero container">
-      <span class="eyebrow">iOS 26 Clear &amp; Liquid Glass • Scriptable</span>
-      <h1>One hosted glass system for every widget.</h1>
-      <p class="hero-lead">
-        Widgery hosts the shared <code>WidgeryKit.js</code> runtime, design tokens, and Home/Lock Screen widgets in one repo. Update a token once and every iPhone widget updates automatically—or share this site with a friend so their AI agent can build exact-matching widgets in seconds.
-      </p>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="#previews">Inspect Fixed Previews</a>
-        <a class="btn" href="#agent">Copy Agent Prompt</a>
-        <a class="btn" href="./spec/design-system.json" target="_blank">design-system.json</a>
-        <a class="btn" href="./kit/WidgeryKit.js" target="_blank">WidgeryKit.js</a>
+      <div class="grid-12">
+        <div class="col-7 col-md-12">
+          <span class="eyebrow">iOS 26 Clear &amp; Liquid Glass · Scriptable · yassinr.me</span>
+          <h1>One hosted glass system for every widget.</h1>
+          <p class="hero-lead">
+            Widgery hosts the shared <code>WidgeryKit.js</code> runtime, design tokens, and Home/Lock Screen widgets in one repo. Update a token once and every iPhone widget updates automatically—or share this site so anyone's AI agent can build exact-matching widgets.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#previews">Inspect Fixed Previews</a>
+            <a class="btn" href="#agent">Copy Agent Prompt</a>
+            <a class="btn" href="./spec/design-system.json" target="_blank">design-system.json</a>
+            <a class="btn" href="./kit/WidgeryKit.js" target="_blank">WidgeryKit.js</a>
+          </div>
+        </div>
+
+        <aside class="col-5 col-md-12 hero-spec-card" aria-label="System Endpoints">
+          <div class="spec-row">
+            <span>Grid &amp; Surface</span>
+            <code>ios26-clear / frosted-dark</code>
+          </div>
+          <div class="spec-row">
+            <span>Default Region</span>
+            <code>Sharjah, UAE (25.315, 55.349)</code>
+          </div>
+          <div class="spec-row">
+            <span>Shared Runtime</span>
+            <code>/kit/WidgeryKit.js</code>
+          </div>
+          <div class="spec-row">
+            <span>Token Spec</span>
+            <code>/spec/design-system.json</code>
+          </div>
+          <div class="spec-row">
+            <span>Agent Entry</span>
+            <code>/llms.txt · /spec/AGENT_PROMPT.md</code>
+          </div>
+        </aside>
       </div>
     </section>
 
-    <!-- PREVIEWS -->
+    <!-- PREVIEWS (12-col stage: 3x span-4 Mediums on row 1, 2x span-6 on row 2) -->
     <section id="previews" class="section container">
-      <div class="section-head">
-        <div>
+      <div class="grid-12 section-head">
+        <div class="col-8 col-sm-12">
           <p class="section-kicker">Fixed Render Verification</p>
           <h2>Home Screen &amp; Lock Screen Previews</h2>
         </div>
-        <div class="segmented" role="tablist" aria-label="Preview Surface">
-          <button class="seg-btn" type="button" role="tab" aria-selected="true" data-tab="home">Home Screen</button>
-          <button class="seg-btn" type="button" role="tab" aria-selected="false" data-tab="lock">Lock Screen</button>
+        <div class="col-4 col-sm-12 segmented-wrap">
+          <div class="segmented" role="tablist" aria-label="Preview Surface">
+            <button class="seg-btn" type="button" role="tab" aria-selected="true" data-tab="home">Home Screen</button>
+            <button class="seg-btn" type="button" role="tab" aria-selected="false" data-tab="lock">Lock Screen</button>
+          </div>
         </div>
       </div>
 
       <div class="stage-wallpaper">
-        <!-- HOME SCREEN PANEL -->
-        <div id="panel-home" class="preview-grid">
-          <!-- Prayer Times -->
-          <article class="preview-card">
+        <!-- HOME SCREEN 12-COL GRID -->
+        <div id="panel-home" class="grid-12">
+          <!-- Row 1: 3 Medium Widgets (4 + 4 + 4) -->
+          <article class="preview-card col-4 col-md-6 col-sm-12">
             <div class="preview-meta">
               <div>
                 <h3>PrayerTimesAwqaf.js</h3>
-                <p>Fixed 6-column widths, zero clipping, Sharjah +1m Fajr</p>
+                <p>Equal columns, zero clipping, Sharjah +1m</p>
               </div>
               <a class="copy-button" href="./widgets/PrayerTimesAwqaf.js" target="_blank">Raw .js</a>
             </div>
             <div class="ios-widget ios-widget--medium">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                <span style="font-size:9.5px;font-weight:650;color:rgb(255 255 255 / 0.64);letter-spacing:0.02em;">SHARJAH • 27 JUMĀDÁ AL-ĀKHIRAH</span>
-                <span class="wk-pill">☀ Fajr in 5h 47m</span>
+                <span style="font-size:9px;font-weight:650;color:rgb(255 255 255 / 0.64);letter-spacing:0.02em;">SHARJAH • 27 JUMĀDÁ II</span>
+                <span class="wk-pill">
+                  <svg class="sf-icon" width="10" height="10" aria-hidden="true"><use href="#sf-sun-haze"/></svg>
+                  Fajr in 5h 47m
+                </span>
               </div>
               <div class="prayer-strip">
                 <div class="prayer-col prayer-col--active">
-                  <span style="font-size:11px;">☀</span>
-                  <span class="prayer-name" style="color:rgb(255 255 255 / 0.96);font-weight:600;">Fajr</span>
+                  <svg class="sf-icon" width="13" height="13" aria-hidden="true"><use href="#sf-sun-haze"/></svg>
+                  <span class="prayer-name">Fajr</span>
                   <span class="prayer-time">5:29</span>
                   <span class="prayer-ampm">AM</span>
                 </div>
                 <div class="prayer-col">
-                  <span style="font-size:11px;opacity:0.65;">⛅</span>
+                  <svg class="sf-icon" width="13" height="13" aria-hidden="true"><use href="#sf-sunrise"/></svg>
                   <span class="prayer-name">Sunrise</span>
                   <span class="prayer-time">6:51</span>
                   <span class="prayer-ampm">AM</span>
                 </div>
                 <div class="prayer-col">
-                  <span style="font-size:11px;opacity:0.65;">☼</span>
+                  <svg class="sf-icon" width="13" height="13" aria-hidden="true"><use href="#sf-sun-max"/></svg>
                   <span class="prayer-name">Dhuhr</span>
                   <span class="prayer-time">12:12</span>
                   <span class="prayer-ampm">PM</span>
                 </div>
                 <div class="prayer-col">
-                  <span style="font-size:11px;opacity:0.65;">◐</span>
+                  <svg class="sf-icon" width="13" height="13" aria-hidden="true"><use href="#sf-sun-min"/></svg>
                   <span class="prayer-name">Asr</span>
                   <span class="prayer-time">3:11</span>
                   <span class="prayer-ampm">PM</span>
                 </div>
                 <div class="prayer-col">
-                  <span style="font-size:11px;opacity:0.65;">🌇</span>
+                  <svg class="sf-icon" width="13" height="13" aria-hidden="true"><use href="#sf-sunset"/></svg>
                   <span class="prayer-name">Maghrib</span>
                   <span class="prayer-time">5:32</span>
                   <span class="prayer-ampm">PM</span>
                 </div>
                 <div class="prayer-col">
-                  <span style="font-size:11px;opacity:0.65;">☾</span>
+                  <svg class="sf-icon" width="13" height="13" aria-hidden="true"><use href="#sf-moon-stars"/></svg>
                   <span class="prayer-name">Isha</span>
                   <span class="prayer-time">6:51</span>
                   <span class="prayer-ampm">PM</span>
@@ -114,12 +201,11 @@
             </div>
           </article>
 
-          <!-- Today Weather & Calendar -->
-          <article class="preview-card">
+          <article class="preview-card col-4 col-md-6 col-sm-12">
             <div class="preview-meta">
               <div>
                 <h3>TodayWeatherCalendar.js</h3>
-                <p>Deduplicated events, 1-line temp badge, clean Sharjah pill</p>
+                <p>Deduplicated events, 1-line temp badge</p>
               </div>
               <a class="copy-button" href="./widgets/TodayWeatherCalendar.js" target="_blank">Raw .js</a>
             </div>
@@ -131,7 +217,10 @@
                       <div style="font-size:9px;font-weight:600;color:rgb(255 255 255 / 0.64);">MON</div>
                       <div style="font-size:15.5px;font-weight:750;line-height:1.1;">Dec 7</div>
                     </div>
-                    <span class="wk-pill" style="padding:4px 7px;">☾ 23°</span>
+                    <span class="wk-pill" style="padding:4px 7px;">
+                      <svg class="sf-icon" width="11" height="11" aria-hidden="true"><use href="#sf-moon-stars"/></svg>
+                      23°
+                    </span>
                   </div>
                   <div class="wk-grid wk-grid--7x4" aria-hidden="true">
                     <span class="wk-cell wk-cell--past"></span><span class="wk-cell wk-cell--past"></span><span class="wk-cell wk-cell--past"></span><span class="wk-cell wk-cell--past"></span><span class="wk-cell wk-cell--past"></span><span class="wk-cell wk-cell--today"></span><span class="wk-cell"></span>
@@ -169,12 +258,11 @@
             </div>
           </article>
 
-          <!-- Focus Tasks -->
-          <article class="preview-card">
+          <article class="preview-card col-4 col-md-6 col-sm-12">
             <div class="preview-meta">
               <div>
                 <h3>FocusTasksGlass.js</h3>
-                <p>Accurate active-task count, Arabic RTL support</p>
+                <p>Accurate active-task count, Arabic RTL</p>
               </div>
               <a class="copy-button" href="./widgets/FocusTasksGlass.js" target="_blank">Raw .js</a>
             </div>
@@ -207,21 +295,30 @@
                     <span style="color:rgb(255 255 255 / 0.42);">Today</span>
                   </div>
                   <div class="wk-rows">
-                    <div class="wk-row"><span style="opacity:0.42;font-size:11px;">○</span><span class="wk-row-title" dir="rtl">آخر آيتان من سورة البقرة</span></div>
-                    <div class="wk-row"><span style="opacity:0.42;font-size:11px;">○</span><span class="wk-row-title" dir="rtl">سورة الاخلاص x10</span></div>
-                    <div class="wk-row"><span style="opacity:0.42;font-size:11px;">○</span><span class="wk-row-title" dir="rtl">سبحان الله و بحمده x100</span></div>
+                    <div class="wk-row">
+                      <svg class="sf-icon" width="11" height="11" style="color:rgb(255 255 255 / 0.45);" aria-hidden="true"><use href="#sf-circle"/></svg>
+                      <span class="wk-row-title" dir="rtl">آخر آيتان من سورة البقرة</span>
+                    </div>
+                    <div class="wk-row">
+                      <svg class="sf-icon" width="11" height="11" style="color:rgb(255 255 255 / 0.45);" aria-hidden="true"><use href="#sf-circle"/></svg>
+                      <span class="wk-row-title" dir="rtl">سورة الاخلاص x10</span>
+                    </div>
+                    <div class="wk-row">
+                      <svg class="sf-icon" width="11" height="11" style="color:rgb(255 255 255 / 0.45);" aria-hidden="true"><use href="#sf-circle"/></svg>
+                      <span class="wk-row-title" dir="rtl">سبحان الله و بحمده x100</span>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
           </article>
 
-          <!-- Small Pair: Weather + Battery -->
-          <article class="preview-card">
+          <!-- Row 2: Small Pair (span 6) + Blackboarder Template (span 6) -->
+          <article class="preview-card col-6 col-md-6 col-sm-12">
             <div class="preview-meta">
               <div>
                 <h3>WeatherGlassSmall.js &amp; BatteryNextSmall.js</h3>
-                <p>Fixed hourly strip &amp; single-line bottom event pill</p>
+                <p>Fixed hourly strip &amp; single-line next event pill</p>
               </div>
               <div style="display:flex;gap:6px;">
                 <a class="copy-button" href="./widgets/WeatherGlassSmall.js" target="_blank">Weather</a>
@@ -235,13 +332,31 @@
                     <div style="font-size:21px;font-weight:750;line-height:1;">23°<span style="font-size:12.5px;font-weight:500;color:rgb(255 255 255 / 0.42);">/27°</span></div>
                     <div style="font-size:9px;color:rgb(255 255 255 / 0.64);margin-top:2px;">Clear • Sharjah</div>
                   </div>
-                  <span class="wk-pill" style="padding:5px 7px;">☾</span>
+                  <span class="wk-pill" style="padding:5px 7px;">
+                    <svg class="sf-icon" width="12" height="12" aria-hidden="true"><use href="#sf-moon-stars"/></svg>
+                  </span>
                 </div>
                 <div class="hourly-strip">
-                  <div class="hourly-col"><span style="font-size:8.5px;color:rgb(255 255 255 / 0.42);">02h</span><span style="font-size:10px;opacity:0.7;">☾</span><span style="font-size:10.5px;font-weight:650;">22°</span></div>
-                  <div class="hourly-col"><span style="font-size:8.5px;color:rgb(255 255 255 / 0.42);">05h</span><span style="font-size:10px;opacity:0.7;">☾</span><span style="font-size:10.5px;font-weight:650;">21°</span></div>
-                  <div class="hourly-col"><span style="font-size:8.5px;color:rgb(255 255 255 / 0.42);">08h</span><span style="font-size:10px;opacity:0.7;">☀</span><span style="font-size:10.5px;font-weight:650;">23°</span></div>
-                  <div class="hourly-col"><span style="font-size:8.5px;color:rgb(255 255 255 / 0.42);">11h</span><span style="font-size:10px;opacity:0.7;">☀</span><span style="font-size:10.5px;font-weight:650;">27°</span></div>
+                  <div class="hourly-col">
+                    <span style="font-size:8.5px;color:rgb(255 255 255 / 0.42);">02h</span>
+                    <svg class="sf-icon" width="11" height="11" style="color:rgb(255 255 255 / 0.72);" aria-hidden="true"><use href="#sf-moon-stars"/></svg>
+                    <span style="font-size:10.5px;font-weight:650;">22°</span>
+                  </div>
+                  <div class="hourly-col">
+                    <span style="font-size:8.5px;color:rgb(255 255 255 / 0.42);">05h</span>
+                    <svg class="sf-icon" width="11" height="11" style="color:rgb(255 255 255 / 0.72);" aria-hidden="true"><use href="#sf-moon-stars"/></svg>
+                    <span style="font-size:10.5px;font-weight:650;">21°</span>
+                  </div>
+                  <div class="hourly-col">
+                    <span style="font-size:8.5px;color:rgb(255 255 255 / 0.42);">08h</span>
+                    <svg class="sf-icon" width="11" height="11" style="color:rgb(255 255 255 / 0.72);" aria-hidden="true"><use href="#sf-sun-max"/></svg>
+                    <span style="font-size:10.5px;font-weight:650;">23°</span>
+                  </div>
+                  <div class="hourly-col">
+                    <span style="font-size:8.5px;color:rgb(255 255 255 / 0.42);">11h</span>
+                    <svg class="sf-icon" width="11" height="11" style="color:rgb(255 255 255 / 0.72);" aria-hidden="true"><use href="#sf-sun-max"/></svg>
+                    <span style="font-size:10.5px;font-weight:650;">27°</span>
+                  </div>
                 </div>
                 <span class="wk-pill wk-pill--muted" style="width:100%;font-size:8.5px;">H:29° L:21° • 82% RH</span>
               </div>
@@ -267,6 +382,57 @@
               </div>
             </div>
           </article>
+
+          <article class="preview-card col-6 col-md-12">
+            <div class="preview-meta">
+              <div>
+                <h3>BlackboarderExample.js</h3>
+                <p>Reference template matching your academic exams widget</p>
+              </div>
+              <a class="copy-button" href="./widgets/BlackboarderExample.js" target="_blank">Raw .js</a>
+            </div>
+            <div class="ios-widget ios-widget--medium">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <span style="font-size:9.5px;font-weight:650;color:rgb(255 255 255 / 0.64);">BLACKBOARDER • U26102585</span>
+                <span class="wk-pill">3 Exams</span>
+              </div>
+              <div class="wk-rows">
+                <div class="wk-row">
+                  <span class="wk-bar wk-bar--active"></span>
+                  <div style="min-width:0;">
+                    <div class="wk-row-title">Final Exam</div>
+                    <div class="wk-row-sub">English • A8-TH005</div>
+                  </div>
+                  <div class="wk-row-time" style="text-align:right;">
+                    <div style="color:rgb(255 255 255 / 0.94);font-weight:600;">Wed, Dec 9</div>
+                    <div>8:30 AM</div>
+                  </div>
+                </div>
+                <div class="wk-row">
+                  <span class="wk-bar wk-bar--active"></span>
+                  <div style="min-width:0;">
+                    <div class="wk-row-title">Final Exam</div>
+                    <div class="wk-row-sub">Calculus 1 • A8-007</div>
+                  </div>
+                  <div class="wk-row-time" style="text-align:right;">
+                    <div style="color:rgb(255 255 255 / 0.94);font-weight:600;">Thu, Dec 10</div>
+                    <div>1:30 PM</div>
+                  </div>
+                </div>
+                <div class="wk-row">
+                  <span class="wk-bar"></span>
+                  <div style="min-width:0;">
+                    <div class="wk-row-title">Final Exam</div>
+                    <div class="wk-row-sub">Intro to Comp • A10-006</div>
+                  </div>
+                  <div class="wk-row-time" style="text-align:right;">
+                    <div style="color:rgb(255 255 255 / 0.94);font-weight:600;">Sun, Dec 13</div>
+                    <div>11:00 AM</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
         </div>
 
         <!-- LOCK SCREEN PANEL -->
@@ -274,13 +440,17 @@
           <div class="lock-inline">
             <span>Mon Dec 7</span>
             <span style="opacity:0.45;">•</span>
-            <span>📅 Intro to Law • 11:00</span>
+            <svg class="sf-icon" width="13" height="13" aria-hidden="true"><use href="#sf-calendar"/></svg>
+            <span>Intro to Law • 11:00</span>
           </div>
           <div class="lock-clock">23:42</div>
           <div class="lock-row">
             <div class="lock-rect">
-              <div style="display:flex;justify-content:space-between;font-size:9.5px;font-weight:700;">
-                <span>☀ FAJR</span>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:9.5px;font-weight:700;">
+                <span style="display:inline-flex;align-items:center;gap:4px;">
+                  <svg class="sf-icon" width="11" height="11" aria-hidden="true"><use href="#sf-sun-haze"/></svg>
+                  FAJR
+                </span>
                 <span style="opacity:0.72;">in 5h 47m</span>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:baseline;">
@@ -291,8 +461,11 @@
             </div>
 
             <div class="lock-rect">
-              <div style="display:flex;justify-content:space-between;font-size:9.5px;font-weight:700;">
-                <span>☾ 23° Clear</span>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:9.5px;font-weight:700;">
+                <span style="display:inline-flex;align-items:center;gap:4px;">
+                  <svg class="sf-icon" width="11" height="11" aria-hidden="true"><use href="#sf-moon-stars"/></svg>
+                  23° Clear
+                </span>
                 <span style="opacity:0.72;">H:29° L:21°</span>
               </div>
               <div style="display:flex;justify-content:space-between;font-size:9.5px;opacity:0.85;">
@@ -312,131 +485,135 @@
       </div>
     </section>
 
-    <!-- ARCHITECTURE -->
+    <!-- ARCHITECTURE (4 + 4 + 4 on 12-col grid) -->
     <section id="architecture" class="section container">
-      <div class="section-head">
-        <div>
+      <div class="grid-12 section-head">
+        <div class="col-12">
           <p class="section-kicker">Architecture</p>
           <h2>How shared remote styling works</h2>
         </div>
       </div>
-      <div class="cards-3">
-        <article class="info-card">
+      <div class="grid-12">
+        <article class="info-card col-4 col-md-12">
           <h3>1. Hosted WidgeryKit.js</h3>
           <p>Every widget script checks <code>WidgeryKit.js</code> locally in Scriptable, refreshes it from Cloudflare Pages every 12 hours, and falls back cleanly if offline.</p>
         </article>
-        <article class="info-card">
+        <article class="info-card col-4 col-md-12">
           <h3>2. Single Token File</h3>
           <p>Colors, pill borders, hairline alphas, heatmap levels, and dark gradients live in <code>/spec/design-system.json</code>. Change it once in GitHub and every widget updates.</p>
         </article>
-        <article class="info-card">
+        <article class="info-card col-4 col-md-12">
           <h3>3. Sharjah &amp; Awqaf Ready</h3>
           <p><code>PrayerTimesAwqaf.js</code> defaults to Sharjah with AlAdhan UAE +1m Fajr alignment out of the box, and switches to <code>mobileappapi.awqaf.gov.ae</code> if you add credentials.</p>
         </article>
       </div>
     </section>
 
-    <!-- AGENT PROMPT -->
+    <!-- AGENT PROMPT (5 + 7 on 12-col grid) -->
     <section id="agent" class="section container">
-      <div class="section-head">
-        <div>
+      <div class="grid-12 section-head">
+        <div class="col-12">
           <p class="section-kicker">Share With Friends &amp; AI Agents</p>
           <h2>Build matching widgets in one prompt</h2>
         </div>
       </div>
-      <div class="code-panel">
-        <div class="code-panel-head">
-          <div>
-            <strong>Agent Build Prompt</strong>
-            <span style="color:var(--text-secondary);font-size:0.84rem;margin-inline-start:0.5rem;">Reads <code>design-system.json</code> &amp; <code>WidgeryKit.js</code></span>
-          </div>
-          <span class="copy-wrap">
-            <button type="button" class="copy-button" command="--copy" commandfor="agent-prompt-code" aria-label="Copy Agent Prompt">
-              Copy Prompt
-            </button>
-            <span class="copy-tip" role="status"></span>
-          </span>
+      <div class="grid-12">
+        <div class="info-card col-5 col-md-12">
+          <h3>Give any AI agent this site URL</h3>
+          <p>
+            Send a friend <code>widgery.pages.dev</code> (or <code>yassinr.me</code>). Their agent can read <code>/llms.txt</code> and <code>/spec/design-system.json</code> directly, import <code>WidgeryKit.js</code>, and output a custom Scriptable widget (Spotify, GitHub, Canvas, Steps) with identical Liquid Glass proportions.
+          </p>
         </div>
-        <pre class="code-box"><code id="agent-prompt-code">Read https://widgery.pages.dev/spec/design-system.json and https://widgery.pages.dev/kit/WidgeryKit.js.
+        <div class="code-panel col-7 col-md-12">
+          <div class="code-panel-head">
+            <div>
+              <strong>Agent Build Prompt</strong>
+              <span style="color:var(--text-secondary);font-size:0.82rem;margin-inline-start:0.5rem;">Reads <code>design-system.json</code> &amp; <code>WidgeryKit.js</code></span>
+            </div>
+            <span class="copy-wrap">
+              <button type="button" class="copy-button" command="--copy" commandfor="agent-prompt-code" aria-label="Copy Agent Prompt">
+                Copy Prompt
+              </button>
+              <span class="copy-tip" role="status"></span>
+            </span>
+          </div>
+          <pre class="code-box"><code id="agent-prompt-code">Read https://widgery.pages.dev/spec/design-system.json and https://widgery.pages.dev/kit/WidgeryKit.js.
 Build a self-bootstrapping Scriptable iOS widget using the exact Widgery monochrome Liquid Glass design system:
 - Load WidgeryKit.js from Scriptable local cache, refreshing from https://widgery.pages.dev/kit/WidgeryKit.js (fallback: https://raw.githubusercontent.com/yvs1n/widgery/main/kit/WidgeryKit.js) every 12h, with a minimal inline fallback if offline.
 - Support glassMode: "ios26-clear" (Color.clear() default) and "frosted-dark", plus Lock Screen accessoryInline / accessoryRectangular / accessoryCircular layouts.
 - Always use \u00B0 and \u2022 Unicode escapes instead of raw non-ASCII punctuation, deduplicate repeated items, and never wrap centered labels in nested addSpacer() stacks.
 
 Widget to build: [DESCRIBE YOUR WIDGET HERE]</code></pre>
+        </div>
       </div>
     </section>
 
-    <!-- WIDGET CATALOG -->
+    <!-- WIDGET CATALOG (2-up col-6 cards on 12-col grid) -->
     <section id="widgets" class="section container">
-      <div class="section-head">
-        <div>
+      <div class="grid-12 section-head">
+        <div class="col-12">
           <p class="section-kicker">Widget Catalog</p>
           <h2>All Hosted Scripts</h2>
         </div>
       </div>
-      <div class="catalog-list">
-        <div class="catalog-item">
+      <div class="grid-12">
+        <article class="catalog-card col-6 col-sm-12">
           <div>
             <code>PrayerTimesAwqaf.js</code>
             <p>Medium + Lock Screen · Sharjah UAE default, Awqaf v3 or AlAdhan UAE, linear 6-prayer strip + progress track.</p>
           </div>
-          <div class="catalog-actions">
-            <a class="btn" href="./widgets/PrayerTimesAwqaf.js" target="_blank">Open .js</a>
-          </div>
-        </div>
-        <div class="catalog-item">
+          <div><a class="btn" href="./widgets/PrayerTimesAwqaf.js" target="_blank">Open .js</a></div>
+        </article>
+        <article class="catalog-card col-6 col-sm-12">
           <div>
             <code>TodayWeatherCalendar.js</code>
             <p>Medium + Lock Screen · Date, Sharjah weather badge, 4×7 progress grid, and deduplicated UP NEXT events.</p>
           </div>
-          <div class="catalog-actions">
-            <a class="btn" href="./widgets/TodayWeatherCalendar.js" target="_blank">Open .js</a>
-          </div>
-        </div>
-        <div class="catalog-item">
+          <div><a class="btn" href="./widgets/TodayWeatherCalendar.js" target="_blank">Open .js</a></div>
+        </article>
+        <article class="catalog-card col-6 col-sm-12">
           <div>
             <code>FocusTasksGlass.js</code>
             <p>Small / Medium / Large + Lock Screen · Apple Reminders ratio, 4-row completion heatmap, streak, and UP NEXT tasks.</p>
           </div>
-          <div class="catalog-actions">
-            <a class="btn" href="./widgets/FocusTasksGlass.js" target="_blank">Open .js</a>
-          </div>
-        </div>
-        <div class="catalog-item">
+          <div><a class="btn" href="./widgets/FocusTasksGlass.js" target="_blank">Open .js</a></div>
+        </article>
+        <article class="catalog-card col-6 col-sm-12">
           <div>
             <code>WeatherGlassSmall.js</code>
             <p>Small + Lock Screen · Current &amp; feels-like temp, 4-slot hourly strip, and H/L/Humidity pill.</p>
           </div>
-          <div class="catalog-actions">
-            <a class="btn" href="./widgets/WeatherGlassSmall.js" target="_blank">Open .js</a>
-          </div>
-        </div>
-        <div class="catalog-item">
+          <div><a class="btn" href="./widgets/WeatherGlassSmall.js" target="_blank">Open .js</a></div>
+        </article>
+        <article class="catalog-card col-6 col-sm-12">
           <div>
             <code>BatteryNextSmall.js</code>
             <p>Small · Battery %, 2×10 power &amp; day-progress grid, and single-line next Calendar event.</p>
           </div>
-          <div class="catalog-actions">
-            <a class="btn" href="./widgets/BatteryNextSmall.js" target="_blank">Open .js</a>
-          </div>
-        </div>
-        <div class="catalog-item">
+          <div><a class="btn" href="./widgets/BatteryNextSmall.js" target="_blank">Open .js</a></div>
+        </article>
+        <article class="catalog-card col-6 col-sm-12">
           <div>
             <code>BlackboarderExample.js</code>
             <p>Medium Template · Reference blueprint for styling custom LMS/academic widgets with WidgeryKit.</p>
           </div>
-          <div class="catalog-actions">
-            <a class="btn" href="./widgets/BlackboarderExample.js" target="_blank">Open .js</a>
-          </div>
-        </div>
+          <div><a class="btn" href="./widgets/BlackboarderExample.js" target="_blank">Open .js</a></div>
+        </article>
       </div>
     </section>
   </main>
 
   <footer class="container site-footer">
-    <span>Widgery · Monochrome Liquid Glass for Scriptable</span>
-    <span>Cloudflare Pages static site · <a href="./llms.txt">llms.txt</a> · <a href="https://github.com/yvs1n/widgery" target="_blank" rel="noopener">yvs1n/widgery</a></span>
+    <div class="grid-12" style="align-items:center;">
+      <span class="col-6 col-sm-12">Widgery · Liquid Glass for Scriptable · Built by <a href="https://yassinr.me" target="_blank" rel="noopener" style="color:var(--text-primary);font-weight:600;">yassinr.me</a></span>
+      <span class="col-6 col-sm-12 footer-right">
+        <a href="./llms.txt">llms.txt</a>
+        <span>·</span>
+        <a href="./spec/design-system.json">design-system.json</a>
+        <span>·</span>
+        <a href="https://github.com/yvs1n/widgery" target="_blank" rel="noopener">github.com/yvs1n/widgery</a>
+      </span>
+    </div>
   </footer>
 
   <script src="./app.js" defer></script>

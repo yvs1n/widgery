@@ -72,3 +72,15 @@ tabs.forEach((tab) => {
     }
   });
 });
+
+// 12-Column Designer Grid Overlay Toggle
+const gridToggle = document.getElementById('grid-toggle');
+const gridOverlay = document.getElementById('grid-overlay');
+
+if (gridToggle && gridOverlay) {
+  gridToggle.addEventListener('click', () => {
+    const active = gridToggle.getAttribute('aria-pressed') === 'true';
+    gridToggle.setAttribute('aria-pressed', String(!active));
+    gridOverlay.hidden = active;
+  });
+}

@@ -1,5 +1,6 @@
 # Widgery — Monochrome Liquid Glass System for iOS Scriptable
 
+**Author:** https://yassinr.me  
 **Repo:** https://github.com/yvs1n/widgery  
 **Hosting:** Cloudflare Pages (static HTML/CSS/JS — zero build step)
 
