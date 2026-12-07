@@ -85,6 +85,7 @@
   }
 
   .col-12 { grid-column: span 12; }
+  .col-8  { grid-column: span 8; }
   .col-7  { grid-column: span 7; }
   .col-6  { grid-column: span 6; }
   .col-5  { grid-column: span 5; }
@@ -425,14 +426,19 @@
   }
 
   .ios-widget--small {
-    flex: 1 1 0;
-    min-inline-size: 145px;
-    max-inline-size: 164px;
+    flex: 0 0 auto;
+    inline-size: 158px;
     block-size: 158px;
     padding: 12px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+  }
+
+  .small-pair .ios-widget--small {
+    flex: 1 1 0;
+    min-inline-size: 145px;
+    max-inline-size: 164px;
   }
 
   .small-pair {
