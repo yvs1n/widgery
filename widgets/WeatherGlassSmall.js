@@ -289,6 +289,95 @@ function buildSmall(kit, theme, wx, info) {
   return widget;
 }
 
+function drawWeatherGaugeStroke(dc, cx, cy, r, startRad, endRad, steps) {
+  for (let i = 0; i < steps; i++) {
+    const a1 = startRad + (endRad - startRad) * (i / steps);
+    const a2 = startRad + (endRad - startRad) * ((i + 1) / steps);
+    const p = new Path();
+    p.move(new Point(cx + r * Math.cos(a1), cy - r * Math.sin(a1)));
+    p.addLine(new Point(cx + r * Math.cos(a2), cy - r * Math.sin(a2)));
+    dc.addPath(p);
+    dc.strokePath();
+  }
+}
+
+function drawWeatherVectorGlyph(dc, code, isDay, cx, cy) {
+  dc.setFillColor(new Color("#FFFFFF", 0.90));
+  dc.setStrokeColor(new Color("#FFFFFF", 0.90));
+  dc.setLineWidth(1.2);
+  if (code <= 1) {
+    if (isDay) {
+      const sun = new Path();
+      sun.addEllipse(new Rect(cx - 2.6, cy - 2.6, 5.2, 5.2));
+      dc.addPath(sun);
+      dc.fillPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        const ray = new Path();
+        ray.move(new Point(cx + 3.8 * Math.cos(a), cy + 3.8 * Math.sin(a)));
+        ray.addLine(new Point(cx + 5.1 * Math.cos(a), cy + 5.1 * Math.sin(a)));
+        dc.addPath(ray);
+        dc.strokePath();
+      }
+    } else {
+      dc.setLineWidth(1.5);
+      drawWeatherGaugeStroke(dc, cx, cy, 3.8, 0.3 * Math.PI, 1.55 * Math.PI, 14);
+    }
+    return;
+  }
+  const cloud = new Path();
+  cloud.addRoundedRect(new Rect(cx - 5.2, cy - 1.5, 10.4, 4.8), 2.4, 2.4);
+  cloud.addEllipse(new Rect(cx - 3.2, cy - 3.8, 5.2, 5.2));
+  dc.addPath(cloud);
+  dc.fillPath();
+}
+
+function drawCircularWeatherGauge(wx) {
+  const dc = new DrawContext();
+  dc.size = new Size(64, 64);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+
+  const cx = 32;
+  const cy = 32;
+  const r = 26;
+  const startRad = 1.25 * Math.PI;
+  const endRad = -0.25 * Math.PI;
+  const span = Math.max(1, wx.high - wx.low);
+  const ratio = Math.max(0.05, Math.min(0.95, (wx.temp - wx.low) / span));
+  const curRad = startRad + (endRad - startRad) * ratio;
+
+  dc.setStrokeColor(new Color("#FFFFFF", 0.24));
+  dc.setLineWidth(3.2);
+  drawWeatherGaugeStroke(dc, cx, cy, r, startRad, endRad, 44);
+
+  dc.setStrokeColor(new Color("#FFFFFF", 0.92));
+  dc.setLineWidth(3.2);
+  drawWeatherGaugeStroke(dc, cx, cy, r, startRad, curRad, 28);
+
+  const ox = cx + r * Math.cos(curRad);
+  const oy = cy - r * Math.sin(curRad);
+  const dot = new Path();
+  dot.addEllipse(new Rect(ox - 2.8, oy - 2.8, 5.6, 5.6));
+  dc.addPath(dot);
+  dc.setFillColor(new Color("#FFFFFF", 1));
+  dc.fillPath();
+
+  drawWeatherVectorGlyph(dc, wx.code, wx.isDay, cx, 16);
+
+  dc.setFont(Font.boldSystemFont(15.5));
+  dc.setTextColor(new Color("#FFFFFF", 0.98));
+  dc.setTextAlignedCenter();
+  dc.drawTextInRect(`${wx.temp}\u00B0`, new Rect(8, 22, 48, 19));
+
+  dc.setFont(Font.boldSystemFont(7.5));
+  dc.setTextColor(new Color("#FFFFFF", 0.72));
+  dc.setTextAlignedCenter();
+  dc.drawTextInRect(`${wx.low}  ${wx.high}`, new Rect(10, 45, 44, 10));
+
+  return dc.getImage();
+}
+
 function buildLockScreen(kit, wx, info, family) {
   const widget = new ListWidget();
   widget.url = CONFIG.tapUrl;
@@ -296,7 +385,7 @@ function buildLockScreen(kit, wx, info, family) {
 
   if (family === "accessoryInline") {
     kit.addSFSymbol(widget, info.icon, 12, Color.white());
-    widget.addText(` ${wx.temp}\u00B0 ${info.label} \u2022 H:${wx.high}\u00B0 L:${wx.low}\u00B0`);
+    widget.addText(` ${wx.temp}\u00B0 ${info.label} \u2022 ${wx.low}\u00B0/${wx.high}\u00B0`);
     return widget;
   }
 
@@ -306,37 +395,75 @@ function buildLockScreen(kit, wx, info, family) {
     const stack = widget.addStack();
     stack.layoutVertically();
     stack.centerAlignContent();
-    kit.addSFSymbol(stack, info.icon, 14, Color.white());
-    const t = stack.addText(`${wx.temp}\u00B0`);
-    t.font = Font.boldSystemFont(14);
-    t.centerAlignText();
+    stack.addImage(drawCircularWeatherGauge(wx)).imageSize = new Size(56, 56);
     return widget;
   }
 
-  widget.setPadding(6, 8, 6, 8);
-  const top = widget.addStack();
-  top.layoutHorizontally();
-  top.centerAlignContent();
-  kit.addSFSymbol(top, info.icon, 11, Color.white());
-  top.addSpacer(4);
-  const tLbl = top.addText(`${wx.temp}\u00B0 ${info.label}`);
-  tLbl.font = Font.boldSystemFont(11);
-  top.addSpacer();
-  const hl = top.addText(`H:${wx.high}\u00B0 L:${wx.low}\u00B0`);
-  hl.font = Font.mediumSystemFont(9.5);
-  hl.textOpacity = 0.75;
+  widget.setPadding(4, 7, 4, 7);
+  const root = widget.addStack();
+  root.layoutHorizontally();
+  root.centerAlignContent();
 
-  widget.addSpacer(4);
+  // Left hero column: temp + icon + condition + range
+  const left = root.addStack();
+  left.layoutVertically();
 
-  const strip = widget.addStack();
-  strip.layoutHorizontally();
+  const tempRow = left.addStack();
+  tempRow.layoutHorizontally();
+  tempRow.centerAlignContent();
+  const tBig = tempRow.addText(`${wx.temp}\u00B0`);
+  tBig.font = Font.boldSystemFont(18);
+  tBig.lineLimit = 1;
+  tempRow.addSpacer(4);
+  kit.addSFSymbol(tempRow, info.icon, 11, Color.white());
+
+  const cond = left.addText(info.label);
+  cond.font = Font.semiboldSystemFont(8.5);
+  cond.textOpacity = 0.85;
+  cond.lineLimit = 1;
+
+  const hl = left.addText(`H:${wx.high}\u00B0 L:${wx.low}\u00B0`);
+  hl.font = Font.mediumSystemFont(8);
+  hl.textOpacity = 0.68;
+  hl.lineLimit = 1;
+
+  root.addSpacer(7);
+
+  const div = root.addStack();
+  div.size = new Size(1, 36);
+  div.backgroundColor = new Color("#FFFFFF", 0.25);
+
+  root.addSpacer(7);
+
+  // Right 3-column hourly forecast with SF icons
+  const right = root.addStack();
+  right.layoutHorizontally();
+  right.centerAlignContent();
+
   wx.hourly.slice(0, 3).forEach((h, i) => {
-    const txt = strip.addText(`${h.hour} ${h.temp}\u00B0`);
-    txt.font = Font.mediumSystemFont(9.5);
-    txt.textOpacity = 0.82;
-    txt.lineLimit = 1;
-    if (i < 2) strip.addSpacer();
+    const col = right.addStack();
+    col.layoutVertically();
+    col.centerAlignContent();
+    col.size = new Size(0, 38);
+
+    const hr = col.addText(h.hour);
+    hr.font = Font.mediumSystemFont(7.5);
+    hr.textOpacity = 0.68;
+    hr.centerAlignText();
+    hr.lineLimit = 1;
+
+    col.addSpacer(3);
+    kit.addSFSymbol(col, wmoInfo(h.code, h.isDay).icon, 9.5, Color.white());
+    col.addSpacer(3);
+
+    const tp = col.addText(`${h.temp}\u00B0`);
+    tp.font = Font.boldSystemFont(9);
+    tp.centerAlignText();
+    tp.lineLimit = 1;
+
+    if (i < 2) right.addSpacer();
   });
+
   return widget;
 }
 

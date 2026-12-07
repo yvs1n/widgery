@@ -451,39 +451,80 @@
           </div>
           <div class="lock-clock">23:42</div>
           <div class="lock-row">
-            <div class="lock-rect" style="display:grid;grid-template-columns:82px 1fr;gap:6px;align-items:center;">
-              <div style="position:relative;width:82px;height:52px;display:flex;align-items:flex-end;justify-content:center;">
-                <svg viewBox="0 0 82 52" width="82" height="52" style="position:absolute;inset:0;" aria-hidden="true">
-                  <line x1="4" y1="44" x2="78" y2="44" stroke="rgb(255 255 255 / 0.28)" stroke-width="1"/>
-                  <path d="M 8 44 A 33 33 0 0 1 74 44" fill="none" stroke="rgb(255 255 255 / 0.22)" stroke-width="2" stroke-dasharray="2 3"/>
-                  <path d="M 8 44 A 33 33 0 0 1 22 17" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
-                  <circle cx="22" cy="17" r="3.8" fill="#fff"/>
+            <div class="lock-rect" style="display:grid;grid-template-columns:76px 1fr;gap:6px;align-items:center;">
+              <div style="position:relative;width:76px;height:46px;display:flex;align-items:flex-end;justify-content:center;">
+                <svg viewBox="0 0 76 46" width="76" height="46" style="position:absolute;inset:0;" aria-hidden="true">
+                  <line x1="4" y1="38" x2="72" y2="38" stroke="rgb(255 255 255 / 0.28)" stroke-width="1"/>
+                  <path d="M 9 38 A 29 29 0 0 1 67 38" fill="none" stroke="rgb(255 255 255 / 0.22)" stroke-width="2" stroke-dasharray="2 3"/>
+                  <path d="M 9 38 A 29 29 0 0 1 22 14" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+                  <circle cx="22" cy="14" r="3.6" fill="#fff"/>
                 </svg>
-                <img src="./assets/calligraphy/short_fajr.png" alt="الفجر" height="19" style="width:auto;margin-bottom:10px;position:relative;">
+                <img src="./assets/calligraphy/short_fajr.png" alt="الفجر" height="17" style="width:auto;margin-bottom:9px;position:relative;">
               </div>
               <div style="text-align:right;">
-                <div style="font-size:8px;opacity:0.72;font-weight:700;">FJR • -04:49</div>
-                <div style="font-size:13px;font-weight:750;">5:31 AM</div>
-                <div style="font-size:8px;opacity:0.68;">Sunrise 6:52</div>
+                <div style="font-size:8px;opacity:0.78;font-weight:700;">FJR • -04:49</div>
+                <div style="font-size:13.5px;font-weight:750;">5:31 AM</div>
+                <div style="font-size:8px;opacity:0.70;">SUN 6:52 AM</div>
               </div>
             </div>
 
-            <div class="lock-rect">
-              <div style="display:flex;justify-content:space-between;align-items:center;font-size:9.5px;font-weight:700;">
-                <span style="display:inline-flex;align-items:center;gap:4px;">
-                  <svg class="sf-icon" width="11" height="11" aria-hidden="true"><use href="#sf-moon-stars"/></svg>
-                  23° Clear
-                </span>
-                <span style="opacity:0.72;">H:29° L:21°</span>
+            <div class="lock-circle" style="position:relative;">
+              <svg viewBox="0 0 64 64" width="66" height="66" style="position:absolute;inset:0;" aria-hidden="true">
+                <path d="M 14 50 A 26 26 0 1 1 50 50" fill="none" stroke="rgb(255 255 255 / 0.24)" stroke-width="3" stroke-linecap="round"/>
+                <path d="M 14 50 A 26 26 0 0 1 14 14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="14" cy="14" r="2.8" fill="#fff"/>
+              </svg>
+              <span style="font-size:7.5px;font-weight:750;opacity:0.78;line-height:1;">FJR</span>
+              <span style="font-size:13px;font-weight:800;line-height:1;">5:31</span>
+              <span style="font-size:7px;font-weight:650;opacity:0.8;line-height:1;font-variant-numeric:tabular-nums;">-04:49</span>
+            </div>
+
+            <div class="lock-rect" style="display:grid;grid-template-columns:1fr 1px 80px;gap:6px;align-items:center;">
+              <div>
+                <div style="display:flex;align-items:center;gap:4px;font-size:15px;font-weight:780;line-height:1;">
+                  23°
+                  <svg class="sf-icon" width="10" height="10" aria-hidden="true"><use href="#sf-moon-stars"/></svg>
+                </div>
+                <div style="font-size:8px;font-weight:600;opacity:0.85;">Clear</div>
+                <div style="font-size:7.5px;opacity:0.68;">H:29° L:21°</div>
               </div>
-              <div style="display:flex;justify-content:space-between;font-size:9.5px;opacity:0.85;">
-                <span>02h 22°</span><span>05h 21°</span><span>08h 23°</span>
+              <div style="inline-size:1px;block-size:36px;background:rgb(255 255 255 / 0.25);"></div>
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px;text-align:center;">
+                <div style="display:flex;flex-direction:column;align-items:center;gap:2px;">
+                  <span style="font-size:7px;opacity:0.68;">02h</span>
+                  <svg class="sf-icon" width="9" height="9" aria-hidden="true"><use href="#sf-moon-stars"/></svg>
+                  <span style="font-size:8.5px;font-weight:700;">22°</span>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:center;gap:2px;">
+                  <span style="font-size:7px;opacity:0.68;">05h</span>
+                  <svg class="sf-icon" width="9" height="9" aria-hidden="true"><use href="#sf-moon-stars"/></svg>
+                  <span style="font-size:8.5px;font-weight:700;">21°</span>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:center;gap:2px;">
+                  <span style="font-size:7px;opacity:0.68;">08h</span>
+                  <svg class="sf-icon" width="9" height="9" aria-hidden="true"><use href="#sf-sun-max"/></svg>
+                  <span style="font-size:8.5px;font-weight:700;">23°</span>
+                </div>
               </div>
             </div>
 
-            <div class="lock-circle">
+            <div class="lock-circle" style="position:relative;">
+              <svg viewBox="0 0 64 64" width="66" height="66" style="position:absolute;inset:0;" aria-hidden="true">
+                <path d="M 14 50 A 26 26 0 1 1 50 50" fill="none" stroke="rgb(255 255 255 / 0.24)" stroke-width="3" stroke-linecap="round"/>
+                <path d="M 14 50 A 26 26 0 0 1 7 26" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="7" cy="26" r="2.8" fill="#fff"/>
+              </svg>
+              <svg class="sf-icon" width="9" height="9" aria-hidden="true"><use href="#sf-moon-stars"/></svg>
+              <span style="font-size:13.5px;font-weight:800;line-height:1;">23°</span>
+              <span style="font-size:7px;font-weight:700;opacity:0.74;line-height:1;">21  29</span>
+            </div>
+
+            <div class="lock-circle" style="position:relative;">
+              <svg viewBox="0 0 64 64" width="66" height="66" style="position:absolute;inset:0;" aria-hidden="true">
+                <path d="M 14 50 A 26 26 0 1 1 50 50" fill="none" stroke="rgb(255 255 255 / 0.24)" stroke-width="3" stroke-linecap="round"/>
+              </svg>
               <span style="font-size:12px;font-weight:750;">0/3</span>
-              <span style="font-size:7.5px;font-weight:700;opacity:0.7;">TASKS</span>
+              <span style="font-size:7px;font-weight:700;opacity:0.7;">TASKS</span>
             </div>
           </div>
         </div>

@@ -499,6 +499,55 @@ function buildLarge(kit, theme, widget, stats) {
   bottomPill.addSpacer();
 }
 
+function drawCircularTaskGauge(stats) {
+  const dc = new DrawContext();
+  dc.size = new Size(64, 64);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+
+  const cx = 32;
+  const cy = 32;
+  const r = 26;
+  const startRad = 1.25 * Math.PI;
+  const endRad = -0.25 * Math.PI;
+  const ratio = stats.totalToday > 0 ? Math.min(1, stats.completedToday / stats.totalToday) : 0;
+  const curRad = startRad + (endRad - startRad) * Math.max(0.03, ratio);
+
+  const strokeArc = (s, e) => {
+    for (let i = 0; i < 40; i++) {
+      const a1 = s + (e - s) * (i / 40);
+      const a2 = s + (e - s) * ((i + 1) / 40);
+      const p = new Path();
+      p.move(new Point(cx + r * Math.cos(a1), cy - r * Math.sin(a1)));
+      p.addLine(new Point(cx + r * Math.cos(a2), cy - r * Math.sin(a2)));
+      dc.addPath(p);
+      dc.strokePath();
+    }
+  };
+
+  dc.setStrokeColor(new Color("#FFFFFF", 0.24));
+  dc.setLineWidth(3.2);
+  strokeArc(startRad, endRad);
+
+  if (ratio > 0) {
+    dc.setStrokeColor(new Color("#FFFFFF", 0.94));
+    dc.setLineWidth(3.2);
+    strokeArc(startRad, curRad);
+  }
+
+  dc.setFont(Font.boldSystemFont(14));
+  dc.setTextColor(new Color("#FFFFFF", 0.98));
+  dc.setTextAlignedCenter();
+  dc.drawTextInRect(`${stats.completedToday}/${stats.totalToday}`, new Rect(8, 22, 48, 18));
+
+  dc.setFont(Font.boldSystemFont(7.5));
+  dc.setTextColor(new Color("#FFFFFF", 0.72));
+  dc.setTextAlignedCenter();
+  dc.drawTextInRect("TASKS", new Rect(10, 44, 44, 10));
+
+  return dc.getImage();
+}
+
 function buildLockScreen(kit, theme, widget, stats, family) {
   if (family === "accessoryInline") {
     kit.addSFSymbol(widget, "checkmark.circle.fill", 12, Color.white());
@@ -511,32 +560,24 @@ function buildLockScreen(kit, theme, widget, stats, family) {
     const stack = widget.addStack();
     stack.layoutVertically();
     stack.centerAlignContent();
-    const r = stack.addText(`${stats.completedToday}/${stats.totalToday}`);
-    r.font = Font.boldSystemFont(13);
-    r.centerAlignText();
-    r.minimumScaleFactor = 0.7;
-    r.lineLimit = 1;
-    const lbl = stack.addText("TASKS");
-    lbl.font = Font.boldSystemFont(7.5);
-    lbl.textOpacity = 0.7;
-    lbl.centerAlignText();
+    stack.addImage(drawCircularTaskGauge(stats)).imageSize = new Size(56, 56);
     return;
   }
-  widget.setPadding(6, 8, 6, 8);
+  widget.setPadding(4, 7, 4, 7);
   const top = widget.addStack();
   top.layoutHorizontally();
   top.centerAlignContent();
-  top.addText(`${stats.completedToday}/${stats.totalToday} DONE`).font = Font.boldSystemFont(10);
+  top.addText(`${stats.completedToday}/${stats.totalToday} DONE`).font = Font.boldSystemFont(9.5);
   top.addSpacer();
   const st = top.addText(`${stats.streak}d streak`);
-  st.font = Font.mediumSystemFont(9.5);
+  st.font = Font.mediumSystemFont(9);
   st.textOpacity = 0.75;
   widget.addSpacer(3);
   const nextTask = stats.upNext[0];
   const row = widget.addText(nextTask ? `Next: ${nextTask.title}` : "All tasks completed");
   row.font = Font.mediumSystemFont(10.5);
   row.lineLimit = 1;
-  row.textOpacity = 0.85;
+  row.textOpacity = 0.90;
   widget.addSpacer(4);
   const miniGrid = drawHeatmap(kit, theme, stats.dailyCounts, stats.now, 10, 1, 9, 4, 2);
   widget.addImage(miniGrid.image).imageSize = miniGrid.size;

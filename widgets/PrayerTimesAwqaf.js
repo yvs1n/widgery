@@ -763,6 +763,58 @@ function buildMedium(kit, theme, loc, schedule, state, now, fullCallig) {
   return widget;
 }
 
+function drawCircularPrayerGauge(state, now) {
+  const { nextSlot, progress } = state;
+  const fmt = formatPrayerClock(nextSlot.date);
+  const cdStr = formatCountdownShort(nextSlot.date - now);
+
+  const dc = new DrawContext();
+  dc.size = new Size(64, 64);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+
+  const cx = 32;
+  const cy = 32;
+  const r = 26;
+  const startRad = 1.25 * Math.PI;
+  const endRad = -0.25 * Math.PI;
+  const clamped = Math.max(0.03, Math.min(0.98, progress));
+  const curRad = startRad + (endRad - startRad) * clamped;
+
+  dc.setStrokeColor(new Color("#FFFFFF", 0.24));
+  dc.setLineWidth(3.2);
+  strokeSemicircleArc(dc, cx, cy, r, startRad, endRad, 44, false);
+
+  dc.setStrokeColor(new Color("#FFFFFF", 0.94));
+  dc.setLineWidth(3.2);
+  strokeSemicircleArc(dc, cx, cy, r, startRad, curRad, 32, false);
+
+  const ox = cx + r * Math.cos(curRad);
+  const oy = cy - r * Math.sin(curRad);
+  const dot = new Path();
+  dot.addEllipse(new Rect(ox - 2.6, oy - 2.6, 5.2, 5.2));
+  dc.addPath(dot);
+  dc.setFillColor(new Color("#FFFFFF", 1));
+  dc.fillPath();
+
+  dc.setFont(Font.boldSystemFont(8));
+  dc.setTextColor(new Color("#FFFFFF", 0.78));
+  dc.setTextAlignedCenter();
+  dc.drawTextInRect(nextSlot.short, new Rect(10, 12, 44, 10));
+
+  dc.setFont(Font.boldSystemFont(14.5));
+  dc.setTextColor(new Color("#FFFFFF", 0.98));
+  dc.setTextAlignedCenter();
+  dc.drawTextInRect(fmt.main, new Rect(6, 22, 52, 18));
+
+  dc.setFont(Font.semiboldMonospacedSystemFont(7.5));
+  dc.setTextColor(new Color("#FFFFFF", 0.80));
+  dc.setTextAlignedCenter();
+  dc.drawTextInRect(cdStr, new Rect(10, 44, 44, 10));
+
+  return dc.getImage();
+}
+
 // ====================== LOCK SCREEN MODES (MOCKUP 4) ==============
 function buildLockScreen(kit, state, now, family, shortCallig) {
   const { slots, nextIdx, nextSlot } = state;
@@ -783,38 +835,29 @@ function buildLockScreen(kit, state, now, family, shortCallig) {
   widget.addAccessoryWidgetBackground = true;
 
   if (family === "accessoryCircular") {
-    const dial = drawHalfClockDial(state, {
-      width: 64,
-      height: 64,
-      radius: 24,
-      cx: 32,
-      cy: 42,
-      calligraphyAsset: shortCallig,
-      showLabels: false,
-    });
     const stack = widget.addStack();
     stack.layoutVertically();
     stack.centerAlignContent();
-    stack.addImage(dial).imageSize = new Size(56, 56);
+    stack.addImage(drawCircularPrayerGauge(state, now)).imageSize = new Size(56, 56);
     return widget;
   }
 
-  // Mockup 4 Rectangular: Half-clock dome cradling Arabic calligraphy on left | Time & Next on right
-  widget.setPadding(5, 8, 5, 8);
+  // Optimized Rectangular: Half-clock dome cradling Arabic calligraphy on left | Nearest Prayer Time on right
+  widget.setPadding(3, 6, 3, 6);
   const root = widget.addStack();
   root.layoutHorizontally();
   root.centerAlignContent();
 
   const domeImg = drawHalfClockDial(state, {
-    width: 82,
-    height: 52,
-    radius: 33,
-    cx: 41,
-    cy: 44,
+    width: 76,
+    height: 46,
+    radius: 29,
+    cx: 38,
+    cy: 38,
     calligraphyAsset: shortCallig,
     showLabels: false,
   });
-  root.addImage(domeImg).imageSize = new Size(82, 52);
+  root.addImage(domeImg).imageSize = new Size(76, 46);
 
   root.addSpacer();
 
@@ -823,20 +866,22 @@ function buildLockScreen(kit, state, now, family, shortCallig) {
 
   const topLbl = right.addText(`${nextSlot.short} \u2022 ${cdStr}`);
   topLbl.font = Font.boldSystemFont(8.5);
-  topLbl.textOpacity = 0.72;
+  topLbl.textOpacity = 0.78;
   topLbl.rightAlignText();
+  topLbl.lineLimit = 1;
 
   const bigTime = right.addText(clockStr);
-  bigTime.font = Font.boldSystemFont(14);
+  bigTime.font = Font.boldSystemFont(15);
   bigTime.rightAlignText();
   bigTime.lineLimit = 1;
   bigTime.minimumScaleFactor = 0.75;
 
   const afterSlot = slots[(nextIdx + 1) % slots.length];
   const afterFmt = formatPrayerClock(afterSlot.date);
-  const sub = right.addText(`${afterSlot.label} ${afterFmt.main}`);
+  const afterStr = afterFmt.suffix ? `${afterFmt.main} ${afterFmt.suffix}` : afterFmt.main;
+  const sub = right.addText(`${afterSlot.short} ${afterStr}`);
   sub.font = Font.mediumSystemFont(8.5);
-  sub.textOpacity = 0.68;
+  sub.textOpacity = 0.70;
   sub.rightAlignText();
   sub.lineLimit = 1;
 

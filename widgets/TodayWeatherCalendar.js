@@ -469,19 +469,19 @@ function buildLockScreen(kit, now, events, weather, family) {
     return widget;
   }
 
-  widget.setPadding(6, 8, 6, 8);
+  widget.setPadding(4, 7, 4, 7);
   const head = widget.addStack();
   head.layoutHorizontally();
   head.centerAlignContent();
   const hLbl = head.addText("UP NEXT");
-  hLbl.font = Font.boldSystemFont(9.5);
+  hLbl.font = Font.boldSystemFont(9);
   hLbl.textOpacity = 0.75;
   head.addSpacer();
   const wxTxt = head.addText(`${weather.temp}\u00B0`);
-  wxTxt.font = Font.semiboldSystemFont(9.5);
-  wxTxt.textOpacity = 0.75;
+  wxTxt.font = Font.semiboldSystemFont(9);
+  wxTxt.textOpacity = 0.78;
 
-  widget.addSpacer(3);
+  widget.addSpacer(2);
 
   if (events.length === 0) {
     const empty = widget.addText("No upcoming events");

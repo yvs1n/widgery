@@ -155,6 +155,108 @@ function formatEventShort(ev, now) {
   return `${shortTitle} \u2022 ${when}`;
 }
 
+function drawBatteryCircularGauge(batPct, isCharging) {
+  const dc = new DrawContext();
+  dc.size = new Size(64, 64);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+
+  const cx = 32;
+  const cy = 32;
+  const r = 26;
+  const startRad = 1.25 * Math.PI;
+  const endRad = -0.25 * Math.PI;
+  const curRad = startRad + (endRad - startRad) * Math.max(0.03, Math.min(1, batPct / 100));
+
+  const strokeArc = (s, e) => {
+    for (let i = 0; i < 40; i++) {
+      const a1 = s + (e - s) * (i / 40);
+      const a2 = s + (e - s) * ((i + 1) / 40);
+      const p = new Path();
+      p.move(new Point(cx + r * Math.cos(a1), cy - r * Math.sin(a1)));
+      p.addLine(new Point(cx + r * Math.cos(a2), cy - r * Math.sin(a2)));
+      dc.addPath(p);
+      dc.strokePath();
+    }
+  };
+
+  dc.setStrokeColor(new Color("#FFFFFF", 0.24));
+  dc.setLineWidth(3.2);
+  strokeArc(startRad, endRad);
+
+  dc.setStrokeColor(new Color("#FFFFFF", 0.94));
+  dc.setLineWidth(3.2);
+  strokeArc(startRad, curRad);
+
+  dc.setFont(Font.boldSystemFont(14.5));
+  dc.setTextColor(new Color("#FFFFFF", 0.98));
+  dc.setTextAlignedCenter();
+  dc.drawTextInRect(`${batPct}%`, new Rect(8, 22, 48, 18));
+
+  dc.setFont(Font.boldSystemFont(7.5));
+  dc.setTextColor(new Color("#FFFFFF", 0.72));
+  dc.setTextAlignedCenter();
+  dc.drawTextInRect(isCharging ? "CHG" : "BAT", new Rect(10, 44, 44, 10));
+
+  return dc.getImage();
+}
+
+function buildLockScreen(kit, batPct, isCharging, nextEvent, now, family) {
+  const widget = new ListWidget();
+  widget.url = CONFIG.tapUrl;
+  widget.refreshAfterDate = new Date(Date.now() + CONFIG.refreshMinutes * 60 * 1000);
+
+  if (family === "accessoryInline") {
+    kit.addSFSymbol(widget, isCharging ? "battery.100.bolt" : "battery.75", 12, Color.white());
+    const evStr = nextEvent ? ` \u2022 ${formatEventShort(nextEvent, now)}` : "";
+    widget.addText(` ${batPct}%${evStr}`);
+    return widget;
+  }
+
+  widget.addAccessoryWidgetBackground = true;
+
+  if (family === "accessoryCircular") {
+    const stack = widget.addStack();
+    stack.layoutVertically();
+    stack.centerAlignContent();
+    stack.addImage(drawBatteryCircularGauge(batPct, isCharging)).imageSize = new Size(56, 56);
+    return widget;
+  }
+
+  widget.setPadding(4, 7, 4, 7);
+  const top = widget.addStack();
+  top.layoutHorizontally();
+  top.centerAlignContent();
+  kit.addSFSymbol(top, isCharging ? "bolt.fill" : "battery.75", 10, Color.white());
+  top.addSpacer(4);
+  top.addText(`BATTERY ${batPct}%`).font = Font.boldSystemFont(9.5);
+  top.addSpacer();
+
+  widget.addSpacer(4);
+  const barDc = new DrawContext();
+  barDc.size = new Size(140, 5);
+  barDc.opaque = false;
+  barDc.respectScreenScale = true;
+  const bgP = new Path();
+  bgP.addRoundedRect(new Rect(0, 0, 140, 5), 2.5, 2.5);
+  barDc.addPath(bgP);
+  barDc.setFillColor(new Color("#FFFFFF", 0.22));
+  barDc.fillPath();
+  const fgP = new Path();
+  fgP.addRoundedRect(new Rect(0, 0, Math.max(5, Math.round(140 * (batPct / 100))), 5), 2.5, 2.5);
+  barDc.addPath(fgP);
+  barDc.setFillColor(new Color("#FFFFFF", 0.94));
+  barDc.fillPath();
+  widget.addImage(barDc.getImage()).imageSize = new Size(140, 5);
+  widget.addSpacer(4);
+
+  const sub = widget.addText(nextEvent ? formatEventShort(nextEvent, now) : "Clear schedule");
+  sub.font = Font.mediumSystemFont(9.5);
+  sub.textOpacity = 0.85;
+  sub.lineLimit = 1;
+  return widget;
+}
+
 async function buildWidget() {
   const { kit, theme } = await loadKit();
   if (CONFIG.autoUpdateScript && kit.maybeSelfUpdate) {
@@ -166,6 +268,11 @@ async function buildWidget() {
   const isFull = Device.isFullyCharged();
   const dayPct = Math.round(((now.getHours() * 60 + now.getMinutes()) / 1440) * 100);
   const nextEvent = await getNextEvent();
+
+  const family = config.widgetFamily || "small";
+  if (family.startsWith("accessory")) {
+    return buildLockScreen(kit, batPct, isCharging, nextEvent, now, family);
+  }
 
   const widget = new ListWidget();
   kit.applyGlassBackground(widget, CONFIG.glassMode, theme);
