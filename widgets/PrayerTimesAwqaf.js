@@ -3,22 +3,24 @@
 // icon-color: deep-gray; icon-glyph: moon;
 
 /**
- * PrayerTimesAwqaf.js — Widgery Medium + Lock Screen Prayer Widget
- * Fixes applied:
- *  - Fixed 6-column truncation ("Sun...", "Dhu...", "5:...") by removing nested addSpacer wrappers
- *    and letting equal flexible columns center-align natively with minimumScaleFactor
- *  - Fixed UTF-8 mojibake using \u2022 bullet escape
- *  - Defaults to Sharjah, UAE with +1m Fajr offset matching Awqaf timetable
- *  - Bootstraps shared styling from hosted WidgeryKit.js (with offline cache)
+ * PrayerTimesAwqaf.js — Widgery Hybrid Solar/Lunar Prayer Widget
+ * Combines:
+ *  - Flowing Aref Ruqaa Arabic calligraphy + large next-prayer timing
+ *  - 180-deg Solar/Lunar Half-Clock Horizon Diagram (DrawContext)
+ *  - Daylight-proportional 5-interval glass ribbon + 6-prayer technical index
+ *  - Linked Lock Screen Rectangular (Half-Clock + Calligraphy), Circular & Inline modes
+ *  - 30-day offline monthly prayer cache + 12h remote WidgeryKit & script self-update
  */
 
 const CONFIG = {
   kitUrl: "https://widgery.pages.dev/kit/WidgeryKit.js",
   fallbackKitUrl: "https://raw.githubusercontent.com/yvs1n/widgery/main/kit/WidgeryKit.js",
+  assetsBaseUrl: "https://widgery.pages.dev/assets/calligraphy/",
+  fallbackAssetsBaseUrl: "https://raw.githubusercontent.com/yvs1n/widgery/main/assets/calligraphy/",
   kitCacheHours: 12,
-  autoUpdateScript: true, // checks GitHub/Cloudflare Pages every 12h and updates this script automatically
+  autoUpdateScript: true,
 
-  glassMode: "ios26-clear", // "ios26-clear" | "frosted-dark"
+  glassMode: "ios26-clear", // "ios26-clear" (frosted) | "frosted-dark" | "pure-clear"
 
   awqaf: {
     clientGuid: "",
@@ -39,18 +41,19 @@ const CONFIG = {
 };
 
 const PRAYERS = [
-  { key: "fajr", label: "Fajr", icon: "sun.haze.fill" },
-  { key: "sunrise", label: "Sunrise", icon: "sunrise.fill" },
-  { key: "dhuhr", label: "Dhuhr", icon: "sun.max.fill" },
-  { key: "asr", label: "Asr", icon: "sun.min.fill" },
-  { key: "maghrib", label: "Maghrib", icon: "sunset.fill" },
-  { key: "isha", label: "Isha", icon: "moon.stars.fill" },
+  { key: "fajr", label: "Fajr", short: "FJR", ar: "\u0635\u0644\u0627\u0629 \u0627\u0644\u0641\u062C\u0631", arShort: "\u0627\u0644\u0641\u062C\u0631", icon: "sun.haze.fill" },
+  { key: "sunrise", label: "Sunrise", short: "SUN", ar: "\u0627\u0644\u0634\u0631\u0648\u0642", arShort: "\u0627\u0644\u0634\u0631\u0648\u0642", icon: "sunrise.fill" },
+  { key: "dhuhr", label: "Dhuhr", short: "DHR", ar: "\u0635\u0644\u0627\u0629 \u0627\u0644\u0638\u0647\u0631", arShort: "\u0627\u0644\u0638\u0647\u0631", icon: "sun.max.fill" },
+  { key: "asr", label: "Asr", short: "ASR", ar: "\u0635\u0644\u0627\u0629 \u0627\u0644\u0639\u0635\u0631", arShort: "\u0627\u0644\u0639\u0635\u0631", icon: "sun.min.fill" },
+  { key: "maghrib", label: "Maghrib", short: "MGH", ar: "\u0635\u0644\u0627\u0629 \u0627\u0644\u0645\u063A\u0631\u0628", arShort: "\u0627\u0644\u0645\u063A\u0631\u0628", icon: "sunset.fill" },
+  { key: "isha", label: "Isha", short: "ISH", ar: "\u0635\u0644\u0627\u0629 \u0627\u0644\u0639\u0634\u0627\u0621", arShort: "\u0627\u0644\u0639\u0634\u0627\u0621", icon: "moon.stars.fill" },
 ];
 
 const fm = FileManager.local();
-const CACHE_PATH = fm.joinPath(fm.documentsDirectory(), "widgery_prayer_cache.json");
+const MONTH_CACHE_PATH = fm.joinPath(fm.documentsDirectory(), "widgery_prayer_month_cache.json");
 const AWQAF_LOC_CACHE = fm.joinPath(fm.documentsDirectory(), "widgery_awqaf_locations.json");
 const AWQAF_TOKEN_CACHE = fm.joinPath(fm.documentsDirectory(), "widgery_awqaf_token.json");
+const CALLIG_DIR = fm.joinPath(fm.documentsDirectory(), "widgery_calligraphy");
 
 // ====================== WIDGERY KIT LOADER ========================
 async function loadKit() {
@@ -68,10 +71,7 @@ async function loadKit() {
         const req = new Request(url);
         req.timeoutInterval = 4;
         const code = await req.loadString();
-        if (code && code.includes("module.exports")) {
-          fm.writeString(kitPath, code);
-          break;
-        }
+        if (code && code.includes("module.exports")) { fm.writeString(kitPath, code); break; }
       } catch (_) {}
     }
   }
@@ -84,14 +84,12 @@ async function loadKit() {
   }
   const fallbackTheme = {
     textPrimary: new Color("#FFFFFF", 0.96),
-    textSecondary: new Color("#FFFFFF", 0.68),
-    textMuted: new Color("#FFFFFF", 0.40),
-    cardActiveFill: new Color("#FFFFFF", 0.16),
-    cardActiveBorder: new Color("#FFFFFF", 0.30),
-    pillFill: new Color("#FFFFFF", 0.10),
-    pillBorder: new Color("#FFFFFF", 0.18),
-    trackBg: new Color("#FFFFFF", 0.14),
-    trackFill: new Color("#FFFFFF", 0.90),
+    textSecondary: new Color("#FFFFFF", 0.72),
+    textMuted: new Color("#FFFFFF", 0.48),
+    pillFill: new Color("#FFFFFF", 0.12),
+    pillBorder: new Color("#FFFFFF", 0.22),
+    trackBg: new Color("#FFFFFF", 0.16),
+    trackFill: new Color("#FFFFFF", 0.92),
   };
   return {
     theme: fallbackTheme,
@@ -102,7 +100,7 @@ async function loadKit() {
         g.locations = [0, 0.5, 1];
         g.colors = mode === "frosted-dark"
           ? [new Color("#141518", 0.92), new Color("#1C1E22", 0.88), new Color("#2A2D34", 0.85)]
-          : [new Color("#0E1014", 0.58), new Color("#161920", 0.46), new Color("#0E1014", 0.56)];
+          : [new Color("#0B0D11", 0.72), new Color("#14171E", 0.60), new Color("#0B0D11", 0.70)];
         g.startPoint = new Point(0, 0); g.endPoint = new Point(1, 1);
         w.backgroundGradient = g;
       },
@@ -126,32 +124,63 @@ async function loadKit() {
         s.borderColor = t.pillBorder;
         return s;
       },
-      drawProgressTrack(progress, width, height = 3.5, t = fallbackTheme) {
-        const dc = new DrawContext();
-        dc.size = new Size(width, height);
-        dc.opaque = false;
-        dc.respectScreenScale = true;
-        const r = height / 2;
-        const bg = new Path();
-        bg.addRoundedRect(new Rect(0, 0, width, height), r, r);
-        dc.addPath(bg);
-        dc.setFillColor(t.trackBg);
-        dc.fillPath();
-        const fg = new Path();
-        fg.addRoundedRect(new Rect(0, 0, width * Math.max(0.03, Math.min(1, progress)), height), r, r);
-        dc.addPath(fg);
-        dc.setFillColor(t.trackFill);
-        dc.fillPath();
-        return dc.getImage();
-      },
     },
   };
+}
+
+// ====================== CALLIGRAPHY ASSETS ========================
+async function getCalligraphyAsset(assetKey) {
+  if (!fm.fileExists(CALLIG_DIR)) fm.createDirectory(CALLIG_DIR);
+  const imgPath = fm.joinPath(CALLIG_DIR, `${assetKey}.png`);
+  const metaPath = fm.joinPath(CALLIG_DIR, "manifest.json");
+
+  let manifest = null;
+  if (fm.fileExists(metaPath)) {
+    try { manifest = JSON.parse(fm.readString(metaPath)); } catch (_) {}
+  }
+
+  if (!manifest) {
+    for (const base of [CONFIG.assetsBaseUrl, CONFIG.fallbackAssetsBaseUrl]) {
+      try {
+        const req = new Request(`${base}manifest.json`);
+        req.timeoutInterval = 4;
+        const m = await req.loadJSON();
+        if (m && m[assetKey]) {
+          manifest = m;
+          fm.writeString(metaPath, JSON.stringify(m));
+          break;
+        }
+      } catch (_) {}
+    }
+  }
+
+  if (!fm.fileExists(imgPath)) {
+    for (const base of [CONFIG.assetsBaseUrl, CONFIG.fallbackAssetsBaseUrl]) {
+      try {
+        const req = new Request(`${base}${assetKey}.png`);
+        req.timeoutInterval = 5;
+        const img = await req.loadImage();
+        if (img) {
+          fm.writeImage(imgPath, img);
+          break;
+        }
+      } catch (_) {}
+    }
+  }
+
+  if (fm.fileExists(imgPath)) {
+    try {
+      const image = fm.readImage(imgPath);
+      const dims = (manifest && manifest[assetKey]) || { width: image.size.width, height: image.size.height };
+      return { image, width: dims.width, height: dims.height };
+    } catch (_) {}
+  }
+  return null;
 }
 
 // ====================== HELPERS & API =============================
 const pad2 = (n) => String(n).padStart(2, "0");
 const isoDate = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-const ddmmyyyy = (d) => `${pad2(d.getDate())}-${pad2(d.getMonth() + 1)}-${d.getFullYear()}`;
 
 function haversineKm(lat1, lon1, lat2, lon2) {
   const R = 6371;
@@ -189,11 +218,11 @@ function formatPrayerClock(date) {
   return { main: `${h}:${m}`, suffix };
 }
 
-function formatCountdown(ms) {
-  const totalSec = Math.max(0, Math.floor(ms / 1000));
-  const hrs = Math.floor(totalSec / 3600);
-  const mins = Math.floor((totalSec % 3600) / 60);
-  return hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`;
+function formatCountdownShort(ms) {
+  const totalMin = Math.max(0, Math.floor(ms / 60000));
+  const hrs = Math.floor(totalMin / 60);
+  const mins = totalMin % 60;
+  return `-${pad2(hrs)}:${pad2(mins)}`;
 }
 
 async function getLocationSafe() {
@@ -272,8 +301,6 @@ async function matchNearestAwqafCity(token, loc) {
   return bestName;
 }
 
-const MONTH_CACHE_PATH = fm.joinPath(fm.documentsDirectory(), "widgery_prayer_month_cache.json");
-
 async function fetchMonthFromAwqaf(loc, now) {
   const token = await getAwqafToken();
   if (!token) return null;
@@ -327,10 +354,11 @@ async function fetchMonthFromAlAdhan(loc, now) {
     if (!g || !g.date) continue;
     const [dd, mm, yyyy] = g.date.split("-");
     const key = `${yyyy}-${mm}-${dd}`;
+    const shortMon = h && h.month && h.month.en ? h.month.en.slice(0, 3).toUpperCase() : "";
     days[key] = {
       source: "UAE",
       city: loc.city,
-      hijri: h ? `${h.day} ${h.month.en}` : "",
+      hijri: h ? `${h.day} ${shortMon}` : "",
       timings: { fajr: t.Fajr, sunrise: t.Sunrise, dhuhr: t.Dhuhr, asr: t.Asr, maghrib: t.Maghrib, isha: t.Isha },
     };
   }
@@ -346,7 +374,6 @@ async function loadPrayerSchedule(loc, now) {
     try { cache = JSON.parse(fm.readString(MONTH_CACHE_PATH)) || cache; } catch (_) {}
   }
 
-  // Refresh monthly cache if missing, new month, different city, or >24h old
   const isStale =
     cache.monthKey !== monthKey ||
     cache.city !== loc.city ||
@@ -383,17 +410,12 @@ async function loadPrayerSchedule(loc, now) {
     }
   }
 
-  if (cache.days && cache.days[todayKey]) {
-    return cache.days[todayKey];
-  }
-  if (fm.fileExists(CACHE_PATH)) {
-    try { return JSON.parse(fm.readString(CACHE_PATH)); } catch (_) {}
-  }
+  if (cache.days && cache.days[todayKey]) return cache.days[todayKey];
   return {
     source: "Offline",
     city: loc.city,
     hijri: "",
-    timings: { fajr: "05:28", sunrise: "06:48", dhuhr: "12:12", asr: "15:11", maghrib: "17:31", isha: "18:50" },
+    timings: { fajr: "05:31", sunrise: "06:52", dhuhr: "12:13", asr: "15:09", maghrib: "17:32", isha: "18:51" },
   };
 }
 
@@ -422,127 +444,323 @@ function resolvePrayerState(schedule, now) {
       prevSlotDate = slots[nextIdx - 1].date;
     }
   }
-  const progress = (now - prevSlotDate) / Math.max(1, nextSlot.date - prevSlotDate);
+
+  const progress = Math.max(0, Math.min(1, (now - prevSlotDate) / Math.max(1, nextSlot.date - prevSlotDate)));
   const allPassedToday = nextIdx === 0 && slots[slots.length - 1].date <= now;
-  return { slots, nextIdx, nextSlot, progress, allPassedToday };
+  // Day fraction across the 6-node sky dome [Fajr .. Isha]
+  const fajrStart = slots[0].date;
+  const ishaEnd = slots[slots.length - 1].date;
+  const isNight = now < fajrStart || now >= ishaEnd;
+  let domeRatio;
+  if (!isNight) {
+    domeRatio = (now - fajrStart) / Math.max(1, ishaEnd - fajrStart);
+  } else {
+    // At night, show night progress approaching Fajr from the left horizon
+    domeRatio = progress * 0.12;
+  }
+
+  return { slots, nextIdx, nextSlot, progress, domeRatio, isNight, allPassedToday };
+}
+
+// ====================== DRAWCONTEXT DIAGRAMS ======================
+function strokeSemicircleArc(dc, cx, cy, r, startRad, endRad, steps, dashed = false) {
+  for (let i = 0; i < steps; i++) {
+    if (dashed && i % 2 === 1) continue;
+    const a1 = startRad + (endRad - startRad) * (i / steps);
+    const a2 = startRad + (endRad - startRad) * ((i + 1) / steps);
+    const p = new Path();
+    p.move(new Point(cx + r * Math.cos(a1), cy - r * Math.sin(a1)));
+    p.addLine(new Point(cx + r * Math.cos(a2), cy - r * Math.sin(a2)));
+    dc.addPath(p);
+    dc.strokePath();
+  }
+}
+
+/**
+ * Draws Mockup 4's 180-deg Solar/Lunar Half-Clock Diagram.
+ * For Home Screen: renders telemetry time + FJR / DHR / ISH labels.
+ * For Lock Screen: renders centered Arabic calligraphy image inside the dome!
+ */
+function drawHalfClockDial(state, opts) {
+  const { width, height, radius, cx, cy, calligraphyAsset, showLabels } = opts;
+  const dc = new DrawContext();
+  dc.size = new Size(width, height);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+
+  // Horizon baseline
+  const horiz = new Path();
+  horiz.move(new Point(cx - radius - 6, cy));
+  horiz.addLine(new Point(cx + radius + 6, cy));
+  dc.addPath(horiz);
+  dc.setStrokeColor(new Color("#FFFFFF", 0.30));
+  dc.setLineWidth(1);
+  dc.strokePath();
+
+  // Dotted full 180-deg sky track
+  dc.setStrokeColor(new Color("#FFFFFF", 0.20));
+  dc.setLineWidth(2);
+  strokeSemicircleArc(dc, cx, cy, radius, Math.PI, 0, 48, true);
+
+  // Active solid arc from left horizon (pi) to current orb angle
+  const orbAngle = Math.PI * (1 - Math.max(0.02, Math.min(0.98, state.domeRatio)));
+  dc.setStrokeColor(new Color("#FFFFFF", 0.94));
+  dc.setLineWidth(2.4);
+  strokeSemicircleArc(dc, cx, cy, radius, Math.PI, orbAngle, 36, false);
+
+  // 6 prayer node markers along semicircle
+  for (let i = 0; i < 6; i++) {
+    const a = Math.PI * (1 - i / 5);
+    const nx = cx + radius * Math.cos(a);
+    const ny = cy - radius * Math.sin(a);
+    const nr = i === 0 || i === 2 || i === 5 ? 2.4 : 1.9;
+    const np = new Path();
+    np.addEllipse(new Rect(nx - nr, ny - nr, nr * 2, nr * 2));
+    dc.addPath(np);
+    dc.setFillColor(a >= orbAngle ? new Color("#FFFFFF", 0.92) : new Color("#FFFFFF", 0.45));
+    dc.fillPath();
+  }
+
+  // Radial angle vector from center to orb (subtle technical line)
+  const ox = cx + radius * Math.cos(orbAngle);
+  const oy = cy - radius * Math.sin(orbAngle);
+  const vec = new Path();
+  vec.move(new Point(cx, cy));
+  vec.addLine(new Point(ox, oy));
+  dc.addPath(vec);
+  dc.setStrokeColor(new Color("#FFFFFF", 0.22));
+  dc.setLineWidth(0.9);
+  dc.strokePath();
+
+  // Glowing orb halo + solid sun/moon marker
+  const halo = new Path();
+  halo.addEllipse(new Rect(ox - 6.5, oy - 6.5, 13, 13));
+  dc.addPath(halo);
+  dc.setFillColor(new Color("#FFFFFF", 0.22));
+  dc.fillPath();
+
+  const orb = new Path();
+  orb.addEllipse(new Rect(ox - 3.6, oy - 3.6, 7.2, 7.2));
+  dc.addPath(orb);
+  dc.setFillColor(new Color("#FFFFFF", 0.98));
+  dc.fillPath();
+
+  // Center content inside dome
+  if (calligraphyAsset && calligraphyAsset.image) {
+    const maxW = radius * 1.15;
+    const maxH = radius * 0.62;
+    const scale = Math.min(maxW / calligraphyAsset.width, maxH / calligraphyAsset.height);
+    const iw = calligraphyAsset.width * scale;
+    const ih = calligraphyAsset.height * scale;
+    dc.drawImageInRect(calligraphyAsset.image, new Rect(cx - iw / 2, cy - ih - 4, iw, ih));
+  } else if (showLabels) {
+    const fmt = formatPrayerClock(state.nextSlot.date);
+    dc.setFont(Font.boldSystemFont(11.5));
+    dc.setTextColor(new Color("#FFFFFF", 0.96));
+    dc.setTextAlignedCenter();
+    dc.drawTextInRect(fmt.main, new Rect(cx - 32, cy - 17, 64, 15));
+  }
+
+  if (showLabels) {
+    dc.setFont(Font.semiboldSystemFont(7));
+    dc.setTextColor(new Color("#FFFFFF", 0.48));
+    dc.setTextAlignedCenter();
+    dc.drawTextInRect("FJR", new Rect(cx - radius - 10, cy + 3, 20, 10));
+    dc.drawTextInRect("DHR", new Rect(cx - 12, cy + 3, 24, 10));
+    dc.drawTextInRect("ISH", new Rect(cx + radius - 10, cy + 3, 20, 10));
+  }
+
+  return dc.getImage();
+}
+
+/**
+ * Draws Mockup 5's Daylight/Night Proportional 5-Segment Ribbon.
+ */
+function drawProportionalRibbon(state, width, height = 7) {
+  const { slots, nextIdx, progress, allPassedToday } = state;
+  const dc = new DrawContext();
+  dc.size = new Size(width, height);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+
+  // 5 daytime intervals between the 6 prayer timestamps
+  const durations = [];
+  for (let i = 0; i < 5; i++) {
+    durations.push(Math.max(15, (slots[i + 1].date - slots[i].date) / 60000));
+  }
+  const totalMins = durations.reduce((a, b) => a + b, 0);
+  const gap = 3;
+  const usableW = width - gap * 4;
+  const activeInterval = allPassedToday ? 0 : Math.max(0, nextIdx - 1);
+
+  let x = 0;
+  for (let i = 0; i < 5; i++) {
+    const segW = Math.max(14, (durations[i] / totalMins) * usableW);
+    const r = height / 2;
+
+    const bg = new Path();
+    bg.addRoundedRect(new Rect(x, 0, segW, height), r, r);
+    dc.addPath(bg);
+
+    const isDone = !allPassedToday && nextIdx > i + 1;
+    const isActive = !allPassedToday && nextIdx === i + 1;
+
+    if (isDone) {
+      dc.setFillColor(new Color("#FFFFFF", 0.45));
+      dc.fillPath();
+    } else if (isActive) {
+      dc.setFillColor(new Color("#FFFFFF", 0.20));
+      dc.fillPath();
+      const fillW = Math.max(height, segW * progress);
+      const fg = new Path();
+      fg.addRoundedRect(new Rect(x, 0, Math.min(segW, fillW), height), r, r);
+      dc.addPath(fg);
+      dc.setFillColor(new Color("#FFFFFF", 0.94));
+      dc.fillPath();
+    } else if (allPassedToday && i === 0) {
+      // Night approaching Fajr: highlight leading edge of Fajr segment subtly
+      dc.setFillColor(new Color("#FFFFFF", 0.20));
+      dc.fillPath();
+      const fg = new Path();
+      fg.addRoundedRect(new Rect(x, 0, Math.max(height, segW * progress), height), r, r);
+      dc.addPath(fg);
+      dc.setFillColor(new Color("#FFFFFF", 0.92));
+      dc.fillPath();
+    } else {
+      dc.setFillColor(new Color("#FFFFFF", 0.13));
+      dc.fillPath();
+    }
+
+    x += segW + gap;
+  }
+
+  return dc.getImage();
 }
 
 // ====================== HOME SCREEN MEDIUM ========================
-function buildMedium(kit, theme, loc, schedule, state, now) {
-  const { slots, nextIdx, nextSlot, progress, allPassedToday } = state;
-  const countdown = formatCountdown(nextSlot.date - now);
+function buildMedium(kit, theme, loc, schedule, state, now, fullCallig) {
+  const { slots, nextIdx, nextSlot, allPassedToday } = state;
+  const fmt = formatPrayerClock(nextSlot.date);
+  const cdStr = formatCountdownShort(nextSlot.date - now);
 
   const widget = new ListWidget();
   kit.applyGlassBackground(widget, CONFIG.glassMode, theme);
-  widget.setPadding(13, 12, 13, 12);
+  widget.setPadding(12, 14, 11, 14);
   if (CONFIG.tapUrl) widget.url = CONFIG.tapUrl;
   widget.refreshAfterDate = new Date(Date.now() + CONFIG.refreshMinutes * 60 * 1000);
 
-  // Header
-  const header = widget.addStack();
-  header.layoutHorizontally();
-  header.centerAlignContent();
+  // ---------------- TOP ROW: CALLIGRAPHY + BIG TIMING | MOCKUP 4 HALF-CLOCK DIAL ----------------
+  const top = widget.addStack();
+  top.layoutHorizontally();
+  top.centerAlignContent();
 
-  const cityLabel = (schedule.city || loc.city).toUpperCase();
-  const metaText = schedule.hijri
-    ? `${cityLabel} \u2022 ${schedule.hijri.toUpperCase()}`
-    : `${cityLabel} \u2022 ${schedule.source.toUpperCase()}`;
-  const headerTxt = header.addText(metaText);
-  headerTxt.font = Font.semiboldSystemFont(9.5);
-  headerTxt.textColor = theme.textSecondary;
-  headerTxt.lineLimit = 1;
-  headerTxt.minimumScaleFactor = 0.75;
+  // Left: Arabic Calligraphy + Countdown Pill + Big Timing
+  const left = top.addStack();
+  left.layoutVertically();
 
-  header.addSpacer(8);
+  const calligRow = left.addStack();
+  calligRow.layoutHorizontally();
+  calligRow.centerAlignContent();
 
-  const nextPill = kit.addGlassPill(header, theme, { padding: [3, 8, 3, 8], radius: 8 });
-  kit.addSFSymbol(nextPill, nextSlot.icon, 10, theme.textPrimary);
-  nextPill.addSpacer(4);
-  const nextTxt = nextPill.addText(`${nextSlot.label} in ${countdown}`);
-  nextTxt.font = Font.semiboldSystemFont(9.5);
-  nextTxt.textColor = theme.textPrimary;
-  nextTxt.lineLimit = 1;
+  if (fullCallig && fullCallig.image) {
+    const targetH = 27;
+    const targetW = Math.round((fullCallig.width / fullCallig.height) * targetH);
+    const cImg = calligRow.addImage(fullCallig.image);
+    cImg.imageSize = new Size(targetW, targetH);
+  } else {
+    const arTxt = calligRow.addText(nextSlot.ar);
+    arTxt.font = Font.boldSystemFont(20);
+    arTxt.textColor = theme.textPrimary;
+  }
 
-  widget.addSpacer(10);
+  calligRow.addSpacer(8);
 
-  // 6-column linear strip — flexible equal spacing, NO inner addSpacer wrappers
+  const cdPill = kit.addGlassPill(calligRow, theme, { padding: [2.5, 6.5, 2.5, 6.5], radius: 7 });
+  const cdTxt = cdPill.addText(cdStr);
+  cdTxt.font = Font.boldMonospacedSystemFont(9.5);
+  cdTxt.textColor = theme.textPrimary;
+
+  left.addSpacer(3);
+
+  const timeRow = left.addStack();
+  timeRow.layoutHorizontally();
+  timeRow.bottomAlignContent();
+  const bigT = timeRow.addText(fmt.main);
+  bigT.font = Font.boldSystemFont(21);
+  bigT.textColor = theme.textPrimary;
+  timeRow.addSpacer(5);
+  const cityMeta = `${fmt.suffix ? fmt.suffix + " \u2022 " : ""}${(schedule.city || loc.city).toUpperCase()}`;
+  const subT = timeRow.addText(cityMeta);
+  subT.font = Font.semiboldSystemFont(9.5);
+  subT.textColor = theme.textSecondary;
+  subT.lineLimit = 1;
+  subT.minimumScaleFactor = 0.75;
+
+  top.addSpacer();
+
+  // Right: Mockup 4 180-deg Half-Clock Solar/Lunar Diagram
+  const dialImg = drawHalfClockDial(state, {
+    width: 130,
+    height: 66,
+    radius: 50,
+    cx: 65,
+    cy: 53,
+    calligraphyAsset: null,
+    showLabels: true,
+  });
+  const dialEl = top.addImage(dialImg);
+  dialEl.imageSize = new Size(130, 66);
+
+  widget.addSpacer(7);
+
+  // ---------------- BOTTOM: MOCKUP 5 PROPORTIONAL RIBBON + 6-PRAYER INDEX ----------------
+  const ribWrap = widget.addStack();
+  ribWrap.layoutHorizontally();
+  ribWrap.addSpacer();
+  ribWrap.addImage(drawProportionalRibbon(state, 300, 6.5)).imageSize = new Size(300, 6.5);
+  ribWrap.addSpacer();
+
+  widget.addSpacer(6);
+
   const strip = widget.addStack();
   strip.layoutHorizontally();
   strip.centerAlignContent();
 
   slots.forEach((slot, i) => {
-    const isNext = i === nextIdx && !allPassedToday;
-    const isTomorrowFajr = i === 0 && allPassedToday;
-    const isActive = isNext || isTomorrowFajr;
-    const hasPassed = slot.date <= now && !isTomorrowFajr;
+    const isActive = (i === nextIdx && !allPassedToday) || (i === 0 && allPassedToday);
+    const hasPassed = slot.date <= now && !(i === 0 && allPassedToday);
 
     const col = strip.addStack();
     col.layoutVertically();
     col.centerAlignContent();
-    col.size = new Size(0, 76);
-    col.setPadding(7, 4, 7, 4);
+    col.size = new Size(0, 26);
 
-    if (isActive) {
-      col.cornerRadius = 11;
-      col.backgroundColor = theme.cardActiveFill;
-      col.borderWidth = 1;
-      col.borderColor = theme.cardActiveBorder;
-    }
+    const nTxt = col.addText(slot.short);
+    nTxt.font = isActive ? Font.boldSystemFont(8) : Font.semiboldSystemFont(8);
+    nTxt.textColor = isActive ? theme.textPrimary : hasPassed ? theme.textMuted : theme.textSecondary;
+    nTxt.centerAlignText();
+    nTxt.lineLimit = 1;
 
-    const iconColor = isActive ? theme.textPrimary : hasPassed ? theme.textMuted : theme.textSecondary;
-    const labelColor = isActive ? theme.textPrimary : hasPassed ? theme.textMuted : theme.textSecondary;
-    const timeColor = isActive ? theme.textPrimary : hasPassed ? theme.textMuted : theme.textPrimary;
-
-    kit.addSFSymbol(col, slot.icon, 13, iconColor);
-    col.addSpacer(5);
-
-    const lbl = col.addText(slot.label);
-    lbl.font = isActive ? Font.semiboldSystemFont(9) : Font.mediumSystemFont(9);
-    lbl.textColor = labelColor;
-    lbl.centerAlignText();
-    lbl.lineLimit = 1;
-    lbl.minimumScaleFactor = 0.68;
-
-    col.addSpacer(4);
-
-    const formatted = formatPrayerClock(slot.date);
-    const tTxt = col.addText(formatted.main);
-    tTxt.font = isActive ? Font.boldSystemFont(11.5) : Font.semiboldSystemFont(11.5);
-    tTxt.textColor = timeColor;
+    const pFmt = formatPrayerClock(slot.date);
+    const tTxt = col.addText(pFmt.main);
+    tTxt.font = isActive ? Font.boldSystemFont(10.5) : Font.semiboldSystemFont(10);
+    tTxt.textColor = isActive ? theme.textPrimary : hasPassed ? theme.textMuted : theme.textPrimary;
     tTxt.centerAlignText();
     tTxt.lineLimit = 1;
     tTxt.minimumScaleFactor = 0.72;
 
-    if (formatted.suffix) {
-      const sTxt = col.addText(formatted.suffix);
-      sTxt.font = Font.mediumSystemFont(7.5);
-      sTxt.textColor = hasPassed && !isTomorrowFajr ? theme.textMuted : theme.textSecondary;
-      sTxt.centerAlignText();
-      sTxt.lineLimit = 1;
-    }
-
     if (i < slots.length - 1) strip.addSpacer();
   });
-
-  widget.addSpacer(10);
-
-  const trackWrap = widget.addStack();
-  trackWrap.layoutHorizontally();
-  trackWrap.centerAlignContent();
-  trackWrap.addSpacer();
-  const trackImg = trackWrap.addImage(kit.drawProgressTrack(progress, 292, 3.5, theme));
-  trackImg.imageSize = new Size(292, 3.5);
-  trackWrap.addSpacer();
 
   return widget;
 }
 
-// ====================== LOCK SCREEN MODES =========================
-function buildLockScreen(kit, theme, state, now, family) {
-  const { slots, nextIdx, nextSlot, progress } = state;
-  const formatted = formatPrayerClock(nextSlot.date);
-  const clockStr = formatted.suffix ? `${formatted.main} ${formatted.suffix}` : formatted.main;
-  const countdown = formatCountdown(nextSlot.date - now);
+// ====================== LOCK SCREEN MODES (MOCKUP 4) ==============
+function buildLockScreen(kit, state, now, family, shortCallig) {
+  const { slots, nextIdx, nextSlot } = state;
+  const fmt = formatPrayerClock(nextSlot.date);
+  const clockStr = fmt.suffix ? `${fmt.main} ${fmt.suffix}` : fmt.main;
+  const cdStr = formatCountdownShort(nextSlot.date - now);
 
   const widget = new ListWidget();
   if (CONFIG.tapUrl) widget.url = CONFIG.tapUrl;
@@ -550,60 +768,70 @@ function buildLockScreen(kit, theme, state, now, family) {
 
   if (family === "accessoryInline") {
     kit.addSFSymbol(widget, nextSlot.icon, 12, Color.white());
-    widget.addText(` ${nextSlot.label} ${clockStr} (${countdown})`);
+    widget.addText(` ${nextSlot.arShort} ${clockStr} (${cdStr})`);
     return widget;
   }
 
   widget.addAccessoryWidgetBackground = true;
 
   if (family === "accessoryCircular") {
+    const dial = drawHalfClockDial(state, {
+      width: 64,
+      height: 64,
+      radius: 24,
+      cx: 32,
+      cy: 42,
+      calligraphyAsset: shortCallig,
+      showLabels: false,
+    });
     const stack = widget.addStack();
     stack.layoutVertically();
     stack.centerAlignContent();
-    kit.addSFSymbol(stack, nextSlot.icon, 12, Color.white());
-    const nTxt = stack.addText(nextSlot.label.toUpperCase());
-    nTxt.font = Font.boldSystemFont(8);
-    nTxt.textOpacity = 0.75;
-    nTxt.centerAlignText();
-    const cTxt = stack.addText(formatted.main);
-    cTxt.font = Font.boldSystemFont(12);
-    cTxt.centerAlignText();
-    cTxt.lineLimit = 1;
+    stack.addImage(dial).imageSize = new Size(56, 56);
     return widget;
   }
 
-  widget.setPadding(6, 8, 6, 8);
-  const top = widget.addStack();
-  top.layoutHorizontally();
-  top.centerAlignContent();
-  kit.addSFSymbol(top, nextSlot.icon, 10, Color.white());
-  top.addSpacer(4);
-  const pLbl = top.addText(nextSlot.label.toUpperCase());
-  pLbl.font = Font.boldSystemFont(10);
-  top.addSpacer();
-  const cLbl = top.addText(`in ${countdown}`);
-  cLbl.font = Font.mediumSystemFont(9.5);
-  cLbl.textOpacity = 0.75;
+  // Mockup 4 Rectangular: Half-clock dome cradling Arabic calligraphy on left | Time & Next on right
+  widget.setPadding(5, 8, 5, 8);
+  const root = widget.addStack();
+  root.layoutHorizontally();
+  root.centerAlignContent();
 
-  widget.addSpacer(2);
+  const domeImg = drawHalfClockDial(state, {
+    width: 82,
+    height: 52,
+    radius: 33,
+    cx: 41,
+    cy: 44,
+    calligraphyAsset: shortCallig,
+    showLabels: false,
+  });
+  root.addImage(domeImg).imageSize = new Size(82, 52);
 
-  const mid = widget.addStack();
-  mid.layoutHorizontally();
-  mid.bottomAlignContent();
-  const mainT = mid.addText(clockStr);
-  mainT.font = Font.boldSystemFont(15.5);
-  mainT.lineLimit = 1;
-  mid.addSpacer();
+  root.addSpacer();
+
+  const right = root.addStack();
+  right.layoutVertically();
+
+  const topLbl = right.addText(`${nextSlot.short} \u2022 ${cdStr}`);
+  topLbl.font = Font.boldSystemFont(8.5);
+  topLbl.textOpacity = 0.72;
+  topLbl.rightAlignText();
+
+  const bigTime = right.addText(clockStr);
+  bigTime.font = Font.boldSystemFont(14);
+  bigTime.rightAlignText();
+  bigTime.lineLimit = 1;
+  bigTime.minimumScaleFactor = 0.75;
+
   const afterSlot = slots[(nextIdx + 1) % slots.length];
   const afterFmt = formatPrayerClock(afterSlot.date);
-  const afterT = mid.addText(`${afterSlot.label} ${afterFmt.main}`);
-  afterT.font = Font.mediumSystemFont(9.5);
-  afterT.textOpacity = 0.72;
-  afterT.lineLimit = 1;
+  const sub = right.addText(`${afterSlot.label} ${afterFmt.main}`);
+  sub.font = Font.mediumSystemFont(8.5);
+  sub.textOpacity = 0.68;
+  sub.rightAlignText();
+  sub.lineLimit = 1;
 
-  widget.addSpacer(4);
-  const bar = widget.addImage(kit.drawProgressTrack(progress, 134, 3, theme));
-  bar.imageSize = new Size(134, 3);
   return widget;
 }
 
@@ -617,10 +845,15 @@ const loc = await getLocationSafe();
 const schedule = await loadPrayerSchedule(loc, now);
 const state = resolvePrayerState(schedule, now);
 
+const [fullCallig, shortCallig] = await Promise.all([
+  getCalligraphyAsset(`full_${state.nextSlot.key}`),
+  getCalligraphyAsset(`short_${state.nextSlot.key}`),
+]);
+
 const family = config.widgetFamily || "medium";
 const widget = family.startsWith("accessory")
-  ? buildLockScreen(kit, theme, state, now, family)
-  : buildMedium(kit, theme, loc, schedule, state, now);
+  ? buildLockScreen(kit, state, now, family, shortCallig)
+  : buildMedium(kit, theme, loc, schedule, state, now, fullCallig);
 
 if (config.runsInWidget) {
   Script.setWidget(widget);

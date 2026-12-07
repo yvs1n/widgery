@@ -1,0 +1,50 @@
+﻿{
+    "full_fajr":  {
+                      "height":  90,
+                      "width":  323
+                  },
+    "full_maghrib":  {
+                         "height":  88,
+                         "width":  369
+                     },
+    "short_fajr":  {
+                       "height":  83,
+                       "width":  149
+                   },
+    "full_sunrise":  {
+                         "height":  92,
+                         "width":  227
+                     },
+    "short_dhuhr":  {
+                        "height":  87,
+                        "width":  159
+                    },
+    "short_maghrib":  {
+                          "height":  82,
+                          "width":  193
+                      },
+    "short_isha":  {
+                       "height":  72,
+                       "width":  176
+                   },
+    "full_isha":  {
+                      "height":  77,
+                      "width":  351
+                  },
+    "short_asr":  {
+                      "height":  82,
+                      "width":  172
+                  },
+    "full_asr":  {
+                     "height":  87,
+                     "width":  346
+                 },
+    "short_sunrise":  {
+                          "height":  86,
+                          "width":  213
+                      },
+    "full_dhuhr":  {
+                       "height":  92,
+                       "width":  333
+                   }
+}

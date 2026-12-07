@@ -34,9 +34,9 @@
     "clearFrostGradient": {
       "locations": [0, 0.5, 1],
       "colors": [
-        { "hex": "#0E1014", "alpha": 0.58 },
-        { "hex": "#161920", "alpha": 0.46 },
-        { "hex": "#0E1014", "alpha": 0.56 }
+        { "hex": "#0B0D11", "alpha": 0.72 },
+        { "hex": "#14171E", "alpha": 0.60 },
+        { "hex": "#0B0D11", "alpha": 0.70 }
       ]
     },
     "frostedDarkGradient": {
