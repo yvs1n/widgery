@@ -73,6 +73,18 @@ tabs.forEach((tab) => {
   });
 });
 
+// Glass Mode switcher: iOS 26 Clear vs Frosted Dark
+const glassBtns = document.querySelectorAll('.seg-btn[data-glass]');
+const stage = document.getElementById('stage-wallpaper');
+
+glassBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const mode = btn.dataset.glass;
+    glassBtns.forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+    if (stage) stage.dataset.glass = mode;
+  });
+});
+
 // 12-Column Designer Grid Overlay Toggle
 const gridToggle = document.getElementById('grid-toggle');
 const gridOverlay = document.getElementById('grid-overlay');
