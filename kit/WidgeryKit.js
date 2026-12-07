@@ -4,7 +4,7 @@
 
 /**
  * WidgeryKit.js — Hosted Liquid Glass Design System for Scriptable
- * Version: 1.1.0
+ * Version: 1.2.0
  * Repo: https://github.com/yvs1n/widgery
  *
  * Provides shared tokens, glass backgrounds, hairline dividers, SF Symbol helpers,
@@ -20,33 +20,33 @@ const FALLBACK_WIDGET_BASE_URL = "https://raw.githubusercontent.com/yvs1n/widger
 const DEFAULT_TOKENS = {
   colors: {
     textPrimary: { hex: "#FFFFFF", alpha: 0.98 },
-    textSecondary: { hex: "#FFFFFF", alpha: 0.78 },
-    textMuted: { hex: "#FFFFFF", alpha: 0.56 },
-    pillFill: { hex: "#0F1218", alpha: 0.28 },
-    pillFillStrong: { hex: "#FFFFFF", alpha: 0.18 },
-    pillBorder: { hex: "#FFFFFF", alpha: 0.28 },
-    cardActiveFill: { hex: "#FFFFFF", alpha: 0.16 },
-    cardActiveBorder: { hex: "#FFFFFF", alpha: 0.34 },
-    hairline: { hex: "#FFFFFF", alpha: 0.18 },
+    textSecondary: { hex: "#FFFFFF", alpha: 0.82 },
+    textMuted: { hex: "#FFFFFF", alpha: 0.62 },
+    pillFill: { hex: "#FFFFFF", alpha: 0.16 },
+    pillFillStrong: { hex: "#FFFFFF", alpha: 0.26 },
+    pillBorder: { hex: "#FFFFFF", alpha: 0.36 },
+    cardActiveFill: { hex: "#FFFFFF", alpha: 0.20 },
+    cardActiveBorder: { hex: "#FFFFFF", alpha: 0.40 },
+    hairline: { hex: "#FFFFFF", alpha: 0.22 },
     accentBarActive: { hex: "#FFFFFF", alpha: 0.98 },
-    accentBarIdle: { hex: "#FFFFFF", alpha: 0.48 },
-    trackBg: { hex: "#FFFFFF", alpha: 0.18 },
-    trackFill: { hex: "#FFFFFF", alpha: 0.94 },
+    accentBarIdle: { hex: "#FFFFFF", alpha: 0.54 },
+    trackBg: { hex: "#FFFFFF", alpha: 0.22 },
+    trackFill: { hex: "#FFFFFF", alpha: 0.96 },
     heatLevels: [
-      { hex: "#FFFFFF", alpha: 0.14 },
-      { hex: "#FFFFFF", alpha: 0.30 },
-      { hex: "#FFFFFF", alpha: 0.52 },
-      { hex: "#FFFFFF", alpha: 0.76 },
+      { hex: "#FFFFFF", alpha: 0.16 },
+      { hex: "#FFFFFF", alpha: 0.34 },
+      { hex: "#FFFFFF", alpha: 0.56 },
+      { hex: "#FFFFFF", alpha: 0.78 },
       { hex: "#FFFFFF", alpha: 0.98 },
     ],
   },
   clearFrostGradient: {
     locations: [0, 0.36, 0.72, 1],
     colors: [
-      { hex: "#333844", alpha: 0.34 },
-      { hex: "#161920", alpha: 0.26 },
-      { hex: "#0F1218", alpha: 0.34 },
-      { hex: "#282D37", alpha: 0.30 },
+      { hex: "#FFFFFF", alpha: 0.28 },
+      { hex: "#E6ECF4", alpha: 0.18 },
+      { hex: "#CFD7E3", alpha: 0.22 },
+      { hex: "#FFFFFF", alpha: 0.25 },
     ],
   },
   frostedDarkGradient: {

@@ -56,10 +56,10 @@ async function loadKit() {
   }
   const fallbackTheme = {
     textPrimary: new Color("#FFFFFF", 0.98),
-    textSecondary: new Color("#FFFFFF", 0.78),
-    textMuted: new Color("#FFFFFF", 0.56),
-    pillFill: new Color("#0F1218", 0.28),
-    pillBorder: new Color("#FFFFFF", 0.28),
+    textSecondary: new Color("#FFFFFF", 0.82),
+    textMuted: new Color("#FFFFFF", 0.62),
+    pillFill: new Color("#FFFFFF", 0.16),
+    pillBorder: new Color("#FFFFFF", 0.36),
   };
   return {
     theme: fallbackTheme,
@@ -73,10 +73,10 @@ async function loadKit() {
         } else {
           g.locations = [0, 0.36, 0.72, 1];
           g.colors = [
-            new Color("#333844", 0.34),
-            new Color("#161920", 0.26),
-            new Color("#0F1218", 0.34),
-            new Color("#282D37", 0.30),
+            new Color("#FFFFFF", 0.28),
+            new Color("#E6ECF4", 0.18),
+            new Color("#CFD7E3", 0.22),
+            new Color("#FFFFFF", 0.25),
           ];
         }
         g.startPoint = new Point(0, 0); g.endPoint = new Point(1, 1);
