@@ -25,7 +25,7 @@ const fm = FileManager.local();
 
 async function loadKit() {
   const kitPath = fm.joinPath(fm.documentsDirectory(), "WidgeryKit.js");
-  let needsFetch = !fm.fileExists(kitPath);
+  let needsFetch = !config.runsInWidget || !fm.fileExists(kitPath);
   if (!needsFetch) {
     try {
       const mod = fm.modificationDate(kitPath);
@@ -60,7 +60,14 @@ async function loadKit() {
     theme: fallbackTheme,
     kit: {
       applyGlassBackground(w, mode) {
-        w.backgroundColor = mode === "frosted-dark" ? new Color("#181A1E", 0.92) : Color.clear();
+        if (mode === "pure-clear") { w.backgroundColor = Color.clear(); return; }
+        const g = new LinearGradient();
+        g.locations = [0, 0.5, 1];
+        g.colors = mode === "frosted-dark"
+          ? [new Color("#141518", 0.92), new Color("#1C1E22", 0.88), new Color("#2A2D34", 0.85)]
+          : [new Color("#0E1014", 0.58), new Color("#161920", 0.46), new Color("#0E1014", 0.56)];
+        g.startPoint = new Point(0, 0); g.endPoint = new Point(1, 1);
+        w.backgroundGradient = g;
       },
       addSFSymbol(stack, name, size, color) {
         const sym = SFSymbol.named(name) || SFSymbol.named("circle");

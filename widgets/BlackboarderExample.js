@@ -20,7 +20,7 @@ const CONFIG = {
 async function loadKit() {
   const fm = FileManager.local();
   const kitPath = fm.joinPath(fm.documentsDirectory(), "WidgeryKit.js");
-  if (!fm.fileExists(kitPath)) {
+  if (!config.runsInWidget || !fm.fileExists(kitPath)) {
     for (const url of [CONFIG.kitUrl, CONFIG.fallbackKitUrl]) {
       try {
         const req = new Request(url);

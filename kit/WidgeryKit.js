@@ -20,24 +20,32 @@ const FALLBACK_WIDGET_BASE_URL = "https://raw.githubusercontent.com/yvs1n/widger
 const DEFAULT_TOKENS = {
   colors: {
     textPrimary: { hex: "#FFFFFF", alpha: 0.96 },
-    textSecondary: { hex: "#FFFFFF", alpha: 0.64 },
-    textMuted: { hex: "#FFFFFF", alpha: 0.42 },
-    pillFill: { hex: "#FFFFFF", alpha: 0.10 },
-    pillFillStrong: { hex: "#FFFFFF", alpha: 0.16 },
-    pillBorder: { hex: "#FFFFFF", alpha: 0.18 },
+    textSecondary: { hex: "#FFFFFF", alpha: 0.72 },
+    textMuted: { hex: "#FFFFFF", alpha: 0.48 },
+    pillFill: { hex: "#FFFFFF", alpha: 0.12 },
+    pillFillStrong: { hex: "#FFFFFF", alpha: 0.18 },
+    pillBorder: { hex: "#FFFFFF", alpha: 0.22 },
     cardActiveFill: { hex: "#FFFFFF", alpha: 0.16 },
-    cardActiveBorder: { hex: "#FFFFFF", alpha: 0.30 },
-    hairline: { hex: "#FFFFFF", alpha: 0.13 },
-    accentBarActive: { hex: "#FFFFFF", alpha: 0.95 },
-    accentBarIdle: { hex: "#FFFFFF", alpha: 0.40 },
-    trackBg: { hex: "#FFFFFF", alpha: 0.14 },
-    trackFill: { hex: "#FFFFFF", alpha: 0.90 },
+    cardActiveBorder: { hex: "#FFFFFF", alpha: 0.32 },
+    hairline: { hex: "#FFFFFF", alpha: 0.14 },
+    accentBarActive: { hex: "#FFFFFF", alpha: 0.96 },
+    accentBarIdle: { hex: "#FFFFFF", alpha: 0.44 },
+    trackBg: { hex: "#FFFFFF", alpha: 0.16 },
+    trackFill: { hex: "#FFFFFF", alpha: 0.92 },
     heatLevels: [
-      { hex: "#FFFFFF", alpha: 0.10 },
-      { hex: "#FFFFFF", alpha: 0.25 },
-      { hex: "#FFFFFF", alpha: 0.48 },
-      { hex: "#FFFFFF", alpha: 0.72 },
+      { hex: "#FFFFFF", alpha: 0.12 },
+      { hex: "#FFFFFF", alpha: 0.28 },
+      { hex: "#FFFFFF", alpha: 0.50 },
+      { hex: "#FFFFFF", alpha: 0.74 },
       { hex: "#FFFFFF", alpha: 0.96 },
+    ],
+  },
+  clearFrostGradient: {
+    locations: [0, 0.5, 1],
+    colors: [
+      { hex: "#0E1014", alpha: 0.58 },
+      { hex: "#161920", alpha: 0.46 },
+      { hex: "#0E1014", alpha: 0.56 },
     ],
   },
   frostedDarkGradient: {
@@ -71,6 +79,7 @@ function buildTheme(tokens) {
     trackBg: toColor(c.trackBg),
     trackFill: toColor(c.trackFill),
     heatLevels: (c.heatLevels || DEFAULT_TOKENS.colors.heatLevels).map(toColor),
+    clearFrostGradient: (tokens && tokens.clearFrostGradient) || DEFAULT_TOKENS.clearFrostGradient,
     gradient: (tokens && tokens.frostedDarkGradient) || DEFAULT_TOKENS.frostedDarkGradient,
   };
 }
@@ -83,7 +92,8 @@ async function loadTheme(ttlHours = 12) {
   if (fm.fileExists(cachePath)) {
     try {
       const cached = JSON.parse(fm.readString(cachePath));
-      if (cached && cached.tokens && cached._fetchedAt && Date.now() - cached._fetchedAt < ttlHours * 3600 * 1000) {
+      const isFresh = cached && cached.tokens && cached._fetchedAt && Date.now() - cached._fetchedAt < ttlHours * 3600 * 1000;
+      if (isFresh && config.runsInWidget) {
         return buildTheme(cached.tokens);
       }
       spec = cached;
@@ -108,16 +118,17 @@ async function loadTheme(ttlHours = 12) {
 
 function applyGlassBackground(widget, glassMode = "ios26-clear", theme = null) {
   const t = theme || buildTheme(DEFAULT_TOKENS);
-  if (glassMode === "frosted-dark") {
-    const grad = new LinearGradient();
-    grad.locations = t.gradient.locations;
-    grad.colors = t.gradient.colors.map(toColor);
-    grad.startPoint = new Point(0, 0);
-    grad.endPoint = new Point(1, 1);
-    widget.backgroundGradient = grad;
-  } else {
+  if (glassMode === "pure-clear") {
     widget.backgroundColor = Color.clear();
+    return;
   }
+  const spec = glassMode === "frosted-dark" ? t.gradient : t.clearFrostGradient;
+  const grad = new LinearGradient();
+  grad.locations = spec.locations;
+  grad.colors = spec.colors.map(toColor);
+  grad.startPoint = new Point(0, 0);
+  grad.endPoint = new Point(1, 1);
+  widget.backgroundGradient = grad;
 }
 
 function addSFSymbol(stack, name, size, color) {
@@ -215,7 +226,7 @@ async function maybeSelfUpdate(remoteFileName, ttlHours = 12) {
     `widgery_update_${remoteFileName}.stamp`
   );
 
-  if (localFm.fileExists(stampPath)) {
+  if (config.runsInWidget && localFm.fileExists(stampPath)) {
     try {
       const lastCheck = parseInt(localFm.readString(stampPath), 10);
       if (lastCheck && Date.now() - lastCheck < ttlHours * 3600 * 1000) return false;

@@ -11,24 +11,32 @@
   "tokens": {
     "colors": {
       "textPrimary": { "hex": "#FFFFFF", "alpha": 0.96 },
-      "textSecondary": { "hex": "#FFFFFF", "alpha": 0.64 },
-      "textMuted": { "hex": "#FFFFFF", "alpha": 0.42 },
-      "pillFill": { "hex": "#FFFFFF", "alpha": 0.10 },
-      "pillFillStrong": { "hex": "#FFFFFF", "alpha": 0.16 },
-      "pillBorder": { "hex": "#FFFFFF", "alpha": 0.18 },
+      "textSecondary": { "hex": "#FFFFFF", "alpha": 0.72 },
+      "textMuted": { "hex": "#FFFFFF", "alpha": 0.48 },
+      "pillFill": { "hex": "#FFFFFF", "alpha": 0.12 },
+      "pillFillStrong": { "hex": "#FFFFFF", "alpha": 0.18 },
+      "pillBorder": { "hex": "#FFFFFF", "alpha": 0.22 },
       "cardActiveFill": { "hex": "#FFFFFF", "alpha": 0.16 },
-      "cardActiveBorder": { "hex": "#FFFFFF", "alpha": 0.30 },
-      "hairline": { "hex": "#FFFFFF", "alpha": 0.13 },
-      "accentBarActive": { "hex": "#FFFFFF", "alpha": 0.95 },
-      "accentBarIdle": { "hex": "#FFFFFF", "alpha": 0.40 },
-      "trackBg": { "hex": "#FFFFFF", "alpha": 0.14 },
-      "trackFill": { "hex": "#FFFFFF", "alpha": 0.90 },
+      "cardActiveBorder": { "hex": "#FFFFFF", "alpha": 0.32 },
+      "hairline": { "hex": "#FFFFFF", "alpha": 0.14 },
+      "accentBarActive": { "hex": "#FFFFFF", "alpha": 0.96 },
+      "accentBarIdle": { "hex": "#FFFFFF", "alpha": 0.44 },
+      "trackBg": { "hex": "#FFFFFF", "alpha": 0.16 },
+      "trackFill": { "hex": "#FFFFFF", "alpha": 0.92 },
       "heatLevels": [
-        { "hex": "#FFFFFF", "alpha": 0.10 },
-        { "hex": "#FFFFFF", "alpha": 0.25 },
-        { "hex": "#FFFFFF", "alpha": 0.48 },
-        { "hex": "#FFFFFF", "alpha": 0.72 },
+        { "hex": "#FFFFFF", "alpha": 0.12 },
+        { "hex": "#FFFFFF", "alpha": 0.28 },
+        { "hex": "#FFFFFF", "alpha": 0.50 },
+        { "hex": "#FFFFFF", "alpha": 0.74 },
         { "hex": "#FFFFFF", "alpha": 0.96 }
+      ]
+    },
+    "clearFrostGradient": {
+      "locations": [0, 0.5, 1],
+      "colors": [
+        { "hex": "#0E1014", "alpha": 0.58 },
+        { "hex": "#161920", "alpha": 0.46 },
+        { "hex": "#0E1014", "alpha": 0.56 }
       ]
     },
     "frostedDarkGradient": {
