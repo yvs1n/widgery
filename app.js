@@ -57,7 +57,7 @@ if (!('CommandEvent' in window)) {
   });
 }
 
-// Tab switcher: Home Screen vs Lock Screen previews
+// Home Screen vs Lock Screen preview tabs
 const tabs = document.querySelectorAll('.seg-btn[data-tab]');
 const homePanel = document.getElementById('panel-home');
 const lockPanel = document.getElementById('panel-lock');
@@ -73,26 +73,14 @@ tabs.forEach((tab) => {
   });
 });
 
-// Glass Mode switcher: iOS 26 Clear vs Frosted Dark
+// Clear vs Frosted Dark preview mode
 const glassBtns = document.querySelectorAll('.seg-btn[data-glass]');
-const stage = document.getElementById('stage-wallpaper');
+const previewRoot = document.getElementById('preview-root');
 
 glassBtns.forEach((btn) => {
   btn.addEventListener('click', () => {
     const mode = btn.dataset.glass;
     glassBtns.forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
-    if (stage) stage.dataset.glass = mode;
+    if (previewRoot) previewRoot.dataset.glass = mode;
   });
 });
-
-// 12-Column Designer Grid Overlay Toggle
-const gridToggle = document.getElementById('grid-toggle');
-const gridOverlay = document.getElementById('grid-overlay');
-
-if (gridToggle && gridOverlay) {
-  gridToggle.addEventListener('click', () => {
-    const active = gridToggle.getAttribute('aria-pressed') === 'true';
-    gridToggle.setAttribute('aria-pressed', String(!active));
-    gridOverlay.hidden = active;
-  });
-}
