@@ -83,13 +83,13 @@ async function loadKit() {
     } catch (_) {}
   }
   const fallbackTheme = {
-    textPrimary: new Color("#FFFFFF", 0.96),
-    textSecondary: new Color("#FFFFFF", 0.72),
-    textMuted: new Color("#FFFFFF", 0.48),
-    pillFill: new Color("#FFFFFF", 0.12),
-    pillBorder: new Color("#FFFFFF", 0.22),
-    trackBg: new Color("#FFFFFF", 0.16),
-    trackFill: new Color("#FFFFFF", 0.92),
+    textPrimary: new Color("#FFFFFF", 0.98),
+    textSecondary: new Color("#FFFFFF", 0.78),
+    textMuted: new Color("#FFFFFF", 0.56),
+    pillFill: new Color("#0F1218", 0.28),
+    pillBorder: new Color("#FFFFFF", 0.28),
+    trackBg: new Color("#FFFFFF", 0.18),
+    trackFill: new Color("#FFFFFF", 0.94),
   };
   return {
     theme: fallbackTheme,
@@ -97,10 +97,18 @@ async function loadKit() {
       applyGlassBackground(w, mode) {
         if (mode === "pure-clear") { w.backgroundColor = Color.clear(); return; }
         const g = new LinearGradient();
-        g.locations = [0, 0.5, 1];
-        g.colors = mode === "frosted-dark"
-          ? [new Color("#141518", 0.92), new Color("#1C1E22", 0.88), new Color("#2A2D34", 0.85)]
-          : [new Color("#0B0D11", 0.72), new Color("#14171E", 0.60), new Color("#0B0D11", 0.70)];
+        if (mode === "frosted-dark") {
+          g.locations = [0, 0.55, 1];
+          g.colors = [new Color("#141518", 0.92), new Color("#1C1E22", 0.88), new Color("#2A2D34", 0.85)];
+        } else {
+          g.locations = [0, 0.36, 0.72, 1];
+          g.colors = [
+            new Color("#333844", 0.34),
+            new Color("#161920", 0.26),
+            new Color("#0F1218", 0.34),
+            new Color("#282D37", 0.30),
+          ];
+        }
         g.startPoint = new Point(0, 0); g.endPoint = new Point(1, 1);
         w.backgroundGradient = g;
       },
