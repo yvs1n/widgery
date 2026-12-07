@@ -16,6 +16,7 @@ const CONFIG = {
   kitUrl: "https://widgery.pages.dev/kit/WidgeryKit.js",
   fallbackKitUrl: "https://raw.githubusercontent.com/yvs1n/widgery/main/kit/WidgeryKit.js",
   kitCacheHours: 12,
+  autoUpdateScript: true,
 
   glassMode: "ios26-clear", // "ios26-clear" | "frosted-dark"
   calendarFilter: [],       // e.g. ["Classes", "University"] or [] for all
@@ -181,31 +182,48 @@ async function getLocationSafe() {
   }
 }
 
+function resolveWeatherFromForecast(raw, loc, now) {
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const dayStr = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+  const hourStr = `${dayStr}T${pad2(now.getHours())}:00`;
+  let curIdx = raw.hourly && raw.hourly.time ? raw.hourly.time.indexOf(hourStr) : -1;
+  if (curIdx < 0) curIdx = 0;
+  let dayIdx = raw.daily && raw.daily.time ? raw.daily.time.indexOf(dayStr) : -1;
+  if (dayIdx < 0) dayIdx = 0;
+  const isFreshCurrent = raw.fetchedAt && Date.now() - raw.fetchedAt < 45 * 60 * 1000 && raw.current;
+  return {
+    temp: Math.round(isFreshCurrent ? raw.current.temperature_2m : raw.hourly.temperature_2m[curIdx]),
+    feels: Math.round(isFreshCurrent ? raw.current.apparent_temperature : raw.hourly.apparent_temperature[curIdx]),
+    code: isFreshCurrent ? raw.current.weather_code : raw.hourly.weather_code[curIdx],
+    isDay: (isFreshCurrent ? raw.current.is_day : raw.hourly.is_day[curIdx]) === 1,
+    high: Math.round(raw.daily.temperature_2m_max[dayIdx]),
+    low: Math.round(raw.daily.temperature_2m_min[dayIdx]),
+    city: loc.city,
+  };
+}
+
 async function getWeather(loc) {
   const unitParam = CONFIG.temperatureUnit === "fahrenheit" ? "fahrenheit" : "celsius";
   const url =
     `https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}` +
     `&current=temperature_2m,apparent_temperature,weather_code,is_day` +
-    `&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1` +
+    `&hourly=temperature_2m,apparent_temperature,weather_code,is_day` +
+    `&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7` +
     `&temperature_unit=${unitParam}`;
   try {
     const req = new Request(url);
     req.timeoutInterval = 8;
     const json = await req.loadJSON();
-    const data = {
-      temp: Math.round(json.current.temperature_2m),
-      feels: Math.round(json.current.apparent_temperature),
-      code: json.current.weather_code,
-      isDay: json.current.is_day === 1,
-      high: Math.round(json.daily.temperature_2m_max[0]),
-      low: Math.round(json.daily.temperature_2m_min[0]),
-      city: loc.city,
-    };
-    fm.writeString(CACHE_PATH, JSON.stringify(data));
-    return data;
+    json.fetchedAt = Date.now();
+    fm.writeString(CACHE_PATH, JSON.stringify(json));
+    return resolveWeatherFromForecast(json, loc, new Date());
   } catch (_) {
     if (fm.fileExists(CACHE_PATH)) {
-      try { return JSON.parse(fm.readString(CACHE_PATH)); } catch (_) {}
+      try {
+        const cached = JSON.parse(fm.readString(CACHE_PATH));
+        if (cached && cached.hourly && cached.daily) return resolveWeatherFromForecast(cached, loc, new Date());
+        return cached;
+      } catch (_) {}
     }
     return { temp: "--", feels: "--", code: 0, isDay: true, high: "--", low: "--", city: loc.city };
   }
@@ -475,6 +493,9 @@ function buildLockScreen(kit, now, events, weather, family) {
 
 // ====================== MAIN ======================================
 const { kit, theme } = await loadKit();
+if (CONFIG.autoUpdateScript && kit.maybeSelfUpdate) {
+  await kit.maybeSelfUpdate("TodayWeatherCalendar.js", CONFIG.kitCacheHours);
+}
 const now = new Date();
 const [loc, events] = await Promise.all([getLocationSafe(), getUpcomingEvents()]);
 const weather = await getWeather(loc);

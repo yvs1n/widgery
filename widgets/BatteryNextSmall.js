@@ -14,6 +14,7 @@ const CONFIG = {
   kitUrl: "https://widgery.pages.dev/kit/WidgeryKit.js",
   fallbackKitUrl: "https://raw.githubusercontent.com/yvs1n/widgery/main/kit/WidgeryKit.js",
   kitCacheHours: 12,
+  autoUpdateScript: true,
 
   glassMode: "ios26-clear", // "ios26-clear" | "frosted-dark"
   tapUrl: "calshow://",
@@ -141,6 +142,9 @@ function formatEventShort(ev, now) {
 
 async function buildWidget() {
   const { kit, theme } = await loadKit();
+  if (CONFIG.autoUpdateScript && kit.maybeSelfUpdate) {
+    await kit.maybeSelfUpdate("BatteryNextSmall.js", CONFIG.kitCacheHours);
+  }
   const now = new Date();
   const batPct = Math.round(Device.batteryLevel() * 100);
   const isCharging = Device.isCharging();

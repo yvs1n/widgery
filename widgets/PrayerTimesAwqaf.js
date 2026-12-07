@@ -16,6 +16,7 @@ const CONFIG = {
   kitUrl: "https://widgery.pages.dev/kit/WidgeryKit.js",
   fallbackKitUrl: "https://raw.githubusercontent.com/yvs1n/widgery/main/kit/WidgeryKit.js",
   kitCacheHours: 12,
+  autoUpdateScript: true, // checks GitHub/Cloudflare Pages every 12h and updates this script automatically
 
   glassMode: "ios26-clear", // "ios26-clear" | "frosted-dark"
 
@@ -264,71 +265,119 @@ async function matchNearestAwqafCity(token, loc) {
   return bestName;
 }
 
-async function fetchFromAwqaf(loc, targetDate) {
+const MONTH_CACHE_PATH = fm.joinPath(fm.documentsDirectory(), "widgery_prayer_month_cache.json");
+
+async function fetchMonthFromAwqaf(loc, now) {
   const token = await getAwqafToken();
   if (!token) return null;
   const areaName = await matchNearestAwqafCity(token, loc);
-  const dateStr = isoDate(targetDate);
-  const req = new Request(`https://mobileappapi.awqaf.gov.ae/APIS/v3/prayer-time/prayertimes/${dateStr}/${dateStr}?lang=en`);
-  req.timeoutInterval = 10;
+  const y = now.getFullYear();
+  const m = now.getMonth() + 1;
+  const lastDay = new Date(y, m, 0).getDate();
+  const startStr = `${y}-${pad2(m)}-01`;
+  const endStr = `${y}-${pad2(m)}-${pad2(lastDay)}`;
+  const req = new Request(`https://mobileappapi.awqaf.gov.ae/APIS/v3/prayer-time/prayertimes/${startStr}/${endStr}?lang=en`);
+  req.timeoutInterval = 12;
   req.headers = awqafHeaders(token);
   const data = await req.loadJSON();
   const rows = (data && data.prayerData) || [];
-  const match = rows.find((r) => (r.areaNameEn || "").toLowerCase() === areaName.toLowerCase()) || rows[0];
-  if (!match) return null;
   const extractHHMM = (iso) => (!iso || !iso.includes("T") ? "" : iso.split("T")[1].slice(0, 5));
-  return {
-    source: "Awqaf",
-    city: match.areaNameEn || areaName,
-    hijri: match.hDate || "",
-    timings: {
-      fajr: extractHHMM(match.fajr),
-      sunrise: extractHHMM(match.shuruq || match.sunrise || match.shurooq),
-      dhuhr: extractHHMM(match.zuhr),
-      asr: extractHHMM(match.asr),
-      maghrib: extractHHMM(match.maghrib),
-      isha: extractHHMM(match.isha),
-    },
-  };
+  const days = {};
+  for (const r of rows) {
+    if ((r.areaNameEn || "").toLowerCase() !== areaName.toLowerCase()) continue;
+    const key = (r.gDate || "").split("T")[0];
+    if (!key) continue;
+    days[key] = {
+      source: "Awqaf",
+      city: r.areaNameEn || areaName,
+      hijri: r.hDate || "",
+      timings: {
+        fajr: extractHHMM(r.fajr),
+        sunrise: extractHHMM(r.shuruq || r.sunrise || r.shurooq),
+        dhuhr: extractHHMM(r.zuhr),
+        asr: extractHHMM(r.asr),
+        maghrib: extractHHMM(r.maghrib),
+        isha: extractHHMM(r.isha),
+      },
+    };
+  }
+  return Object.keys(days).length > 0 ? days : null;
 }
 
-async function fetchFromAlAdhan(loc, targetDate) {
-  const url = `https://api.aladhan.com/v1/timings/${ddmmyyyy(targetDate)}?latitude=${loc.latitude}&longitude=${loc.longitude}&method=${CONFIG.aladhanMethod}`;
+async function fetchMonthFromAlAdhan(loc, now) {
+  const y = now.getFullYear();
+  const m = now.getMonth() + 1;
+  const url = `https://api.aladhan.com/v1/calendar/${y}/${m}?latitude=${loc.latitude}&longitude=${loc.longitude}&method=${CONFIG.aladhanMethod}`;
   const req = new Request(url);
-  req.timeoutInterval = 8;
+  req.timeoutInterval = 10;
   const json = await req.loadJSON();
-  const t = json.data.timings;
-  const h = json.data.date.hijri;
-  return {
-    source: "UAE",
-    city: loc.city,
-    hijri: h ? `${h.day} ${h.month.en}` : "",
-    timings: { fajr: t.Fajr, sunrise: t.Sunrise, dhuhr: t.Dhuhr, asr: t.Asr, maghrib: t.Maghrib, isha: t.Isha },
-  };
+  const list = (json && json.data) || [];
+  const days = {};
+  for (const item of list) {
+    const g = item.date && item.date.gregorian;
+    const h = item.date && item.date.hijri;
+    const t = item.timings || {};
+    if (!g || !g.date) continue;
+    const [dd, mm, yyyy] = g.date.split("-");
+    const key = `${yyyy}-${mm}-${dd}`;
+    days[key] = {
+      source: "UAE",
+      city: loc.city,
+      hijri: h ? `${h.day} ${h.month.en}` : "",
+      timings: { fajr: t.Fajr, sunrise: t.Sunrise, dhuhr: t.Dhuhr, asr: t.Asr, maghrib: t.Maghrib, isha: t.Isha },
+    };
+  }
+  return Object.keys(days).length > 0 ? days : null;
 }
 
 async function loadPrayerSchedule(loc, now) {
-  let schedule = null;
-  try {
-    if (CONFIG.awqaf.accessToken || (CONFIG.awqaf.clientGuid && CONFIG.awqaf.clientSecret)) {
-      schedule = await fetchFromAwqaf(loc, now);
-    }
-  } catch (_) {}
-  if (!schedule || !schedule.timings.sunrise) {
+  const todayKey = isoDate(now);
+  const monthKey = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`;
+
+  let cache = { monthKey: "", city: "", days: {} };
+  if (fm.fileExists(MONTH_CACHE_PATH)) {
+    try { cache = JSON.parse(fm.readString(MONTH_CACHE_PATH)) || cache; } catch (_) {}
+  }
+
+  // Refresh monthly cache if missing, new month, different city, or >24h old
+  const isStale =
+    cache.monthKey !== monthKey ||
+    cache.city !== loc.city ||
+    !cache.days ||
+    !cache.days[todayKey] ||
+    !cache.fetchedAt ||
+    Date.now() - cache.fetchedAt > 24 * 3600 * 1000;
+
+  if (isStale) {
+    let awqafDays = null;
     try {
-      const aladhan = await fetchFromAlAdhan(loc, now);
-      if (schedule) {
-        schedule.timings.sunrise = schedule.timings.sunrise || aladhan.timings.sunrise;
-        schedule.hijri = schedule.hijri || aladhan.hijri;
-      } else {
-        schedule = aladhan;
+      if (CONFIG.awqaf.accessToken || (CONFIG.awqaf.clientGuid && CONFIG.awqaf.clientSecret)) {
+        awqafDays = await fetchMonthFromAwqaf(loc, now);
       }
     } catch (_) {}
+
+    let aladhanDays = null;
+    if (!awqafDays || !Object.values(awqafDays)[0]?.timings?.sunrise) {
+      try { aladhanDays = await fetchMonthFromAlAdhan(loc, now); } catch (_) {}
+    }
+
+    if (awqafDays) {
+      for (const k of Object.keys(awqafDays)) {
+        if (aladhanDays && aladhanDays[k]) {
+          awqafDays[k].timings.sunrise = awqafDays[k].timings.sunrise || aladhanDays[k].timings.sunrise;
+          awqafDays[k].hijri = awqafDays[k].hijri || aladhanDays[k].hijri;
+        }
+      }
+      cache = { monthKey, city: loc.city, fetchedAt: Date.now(), days: awqafDays };
+      fm.writeString(MONTH_CACHE_PATH, JSON.stringify(cache));
+    } else if (aladhanDays) {
+      cache = { monthKey, city: loc.city, fetchedAt: Date.now(), days: aladhanDays };
+      fm.writeString(MONTH_CACHE_PATH, JSON.stringify(cache));
+    }
   }
-  if (schedule) {
-    schedule.dateKey = isoDate(now);
-    fm.writeString(CACHE_PATH, JSON.stringify(schedule));
-    return schedule;
+
+  if (cache.days && cache.days[todayKey]) {
+    return cache.days[todayKey];
   }
   if (fm.fileExists(CACHE_PATH)) {
     try { return JSON.parse(fm.readString(CACHE_PATH)); } catch (_) {}
@@ -553,6 +602,9 @@ function buildLockScreen(kit, theme, state, now, family) {
 
 // ====================== MAIN ======================================
 const { kit, theme } = await loadKit();
+if (CONFIG.autoUpdateScript && kit.maybeSelfUpdate) {
+  await kit.maybeSelfUpdate("PrayerTimesAwqaf.js", CONFIG.kitCacheHours);
+}
 const now = new Date();
 const loc = await getLocationSafe();
 const schedule = await loadPrayerSchedule(loc, now);

@@ -13,6 +13,7 @@ const CONFIG = {
   kitUrl: "https://widgery.pages.dev/kit/WidgeryKit.js",
   fallbackKitUrl: "https://raw.githubusercontent.com/yvs1n/widgery/main/kit/WidgeryKit.js",
   kitCacheHours: 12,
+  autoUpdateScript: true,
 
   glassMode: "ios26-clear", // "ios26-clear" | "frosted-dark"
   reminderLists: [],
@@ -527,6 +528,9 @@ function buildLockScreen(kit, theme, widget, stats, family) {
 }
 
 const { kit, theme } = await loadKit();
+if (CONFIG.autoUpdateScript && kit.maybeSelfUpdate) {
+  await kit.maybeSelfUpdate("FocusTasksGlass.js", CONFIG.kitCacheHours);
+}
 const stats = await loadReminderStats();
 const widget = new ListWidget();
 widget.url = CONFIG.tapUrl;

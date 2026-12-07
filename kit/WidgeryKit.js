@@ -14,6 +14,8 @@
 
 const SPEC_URL = "https://widgery.pages.dev/spec/design-system.json";
 const FALLBACK_SPEC_URL = "https://raw.githubusercontent.com/yvs1n/widgery/main/spec/design-system.json";
+const WIDGET_BASE_URL = "https://widgery.pages.dev/widgets/";
+const FALLBACK_WIDGET_BASE_URL = "https://raw.githubusercontent.com/yvs1n/widgery/main/widgets/";
 
 const DEFAULT_TOKENS = {
   colors: {
@@ -206,6 +208,49 @@ function drawSquareGrid(cols, rows, cell, gap, radius, colorAtIndex) {
   return { image: dc.getImage(), size: new Size(w, h) };
 }
 
+async function maybeSelfUpdate(remoteFileName, ttlHours = 12) {
+  const localFm = FileManager.local();
+  const stampPath = localFm.joinPath(
+    localFm.documentsDirectory(),
+    `widgery_update_${remoteFileName}.stamp`
+  );
+
+  if (localFm.fileExists(stampPath)) {
+    try {
+      const lastCheck = parseInt(localFm.readString(stampPath), 10);
+      if (lastCheck && Date.now() - lastCheck < ttlHours * 3600 * 1000) return false;
+    } catch (_) {}
+  }
+
+  localFm.writeString(stampPath, String(Date.now()));
+
+  for (const base of [WIDGET_BASE_URL, FALLBACK_WIDGET_BASE_URL]) {
+    try {
+      const req = new Request(`${base}${remoteFileName}`);
+      req.timeoutInterval = 5;
+      const remoteCode = await req.loadString();
+      if (!remoteCode || !remoteCode.includes("Script.complete()")) continue;
+
+      const scriptTitle = Script.name();
+      let fm = FileManager.iCloud();
+      let targetPath = fm.joinPath(fm.documentsDirectory(), `${scriptTitle}.js`);
+      if (!fm.fileExists(targetPath)) {
+        fm = localFm;
+        targetPath = fm.joinPath(fm.documentsDirectory(), `${scriptTitle}.js`);
+      }
+      if (fm.fileExists(targetPath)) {
+        const current = fm.readString(targetPath);
+        if (current !== remoteCode) {
+          fm.writeString(targetPath, remoteCode);
+          return true;
+        }
+      }
+      return false;
+    } catch (_) {}
+  }
+  return false;
+}
+
 module.exports = {
   SPEC_URL,
   FALLBACK_SPEC_URL,
@@ -219,4 +264,5 @@ module.exports = {
   addGlassPill,
   drawProgressTrack,
   drawSquareGrid,
+  maybeSelfUpdate,
 };
