@@ -1,0 +1,492 @@
+// Variables used by Scriptable.
+// These must be at the very top of the file. Do not edit.
+// icon-color: deep-gray; icon-glyph: calendar-alt;
+
+/**
+ * TodayWeatherCalendar.js — Widgery Medium + Lock Screen Widget
+ * Fixes applied:
+ *  - Deduplicates repeated Calendar events across synced accounts
+ *  - Prevents 23° badge wrapping onto 2 lines
+ *  - Prevents "H/L • Sharjah" bottom pill truncation
+ *  - Uses Unicode escapes (\u00B0, \u2022) to avoid encoding mojibake
+ *  - Bootstraps shared styling from hosted WidgeryKit.js (with offline cache)
+ */
+
+const CONFIG = {
+  kitUrl: "https://widgery.pages.dev/kit/WidgeryKit.js",
+  fallbackKitUrl: "https://raw.githubusercontent.com/yvs1n/widgery/main/kit/WidgeryKit.js",
+  kitCacheHours: 12,
+
+  glassMode: "ios26-clear", // "ios26-clear" | "frosted-dark"
+  calendarFilter: [],       // e.g. ["Classes", "University"] or [] for all
+  includeAllDayEvents: true,
+  maxEvents: 4,
+  gridMode: "month",        // "month" | "day"
+
+  temperatureUnit: "celsius",
+  useGPS: false,            // false = always use Sharjah below; true = follow GPS
+  fallbackLocation: { latitude: 25.315, longitude: 55.3489, city: "Sharjah" },
+
+  tapUrl: "calshow://",
+  refreshMinutes: 20,
+};
+
+const fm = FileManager.local();
+const CACHE_PATH = fm.joinPath(fm.documentsDirectory(), "widgery_today_weather_cache.json");
+
+// ====================== WIDGERY KIT LOADER ========================
+async function loadKit() {
+  const kitPath = fm.joinPath(fm.documentsDirectory(), "WidgeryKit.js");
+  let needsFetch = !fm.fileExists(kitPath);
+  if (!needsFetch) {
+    try {
+      const mod = fm.modificationDate(kitPath);
+      if (!mod || Date.now() - mod.getTime() > CONFIG.kitCacheHours * 3600 * 1000) {
+        needsFetch = true;
+      }
+    } catch (_) {
+      needsFetch = true;
+    }
+  }
+  if (needsFetch) {
+    for (const url of [CONFIG.kitUrl, CONFIG.fallbackKitUrl]) {
+      try {
+        const req = new Request(url);
+        req.timeoutInterval = 4;
+        const code = await req.loadString();
+        if (code && code.includes("module.exports")) {
+          fm.writeString(kitPath, code);
+          break;
+        }
+      } catch (_) {}
+    }
+  }
+  if (fm.fileExists(kitPath)) {
+    try {
+      const kit = importModule("WidgeryKit");
+      const theme = await kit.loadTheme(CONFIG.kitCacheHours);
+      return { kit, theme };
+    } catch (_) {}
+  }
+  const fallbackTheme = {
+    textPrimary: new Color("#FFFFFF", 0.96),
+    textSecondary: new Color("#FFFFFF", 0.64),
+    textMuted: new Color("#FFFFFF", 0.42),
+    pillFill: new Color("#FFFFFF", 0.10),
+    pillBorder: new Color("#FFFFFF", 0.18),
+    hairline: new Color("#FFFFFF", 0.13),
+    accentBarActive: new Color("#FFFFFF", 0.95),
+    accentBarIdle: new Color("#FFFFFF", 0.40),
+  };
+  return {
+    theme: fallbackTheme,
+    kit: {
+      applyGlassBackground(w, mode) {
+        w.backgroundColor = mode === "frosted-dark" ? new Color("#181A1E", 0.92) : Color.clear();
+      },
+      addSFSymbol(stack, name, size, color) {
+        const sym = SFSymbol.named(name) || SFSymbol.named("circle");
+        sym.applyFont(Font.mediumSystemFont(size));
+        const img = stack.addImage(sym.image);
+        img.imageSize = new Size(size, size);
+        img.tintColor = color;
+        return img;
+      },
+      addHairlineVertical(p, h, t) {
+        const l = p.addStack();
+        l.size = new Size(1, h);
+        l.backgroundColor = t.hairline;
+      },
+      addHairlineHorizontal(p, w, t) {
+        const l = p.addStack();
+        l.size = new Size(w, 1);
+        l.backgroundColor = t.hairline;
+      },
+      addGlassPill(p, t, opts = {}) {
+        const s = p.addStack();
+        s.layoutHorizontally();
+        s.centerAlignContent();
+        const pad = opts.padding || [4, 8, 4, 8];
+        s.setPadding(pad[0], pad[1], pad[2], pad[3]);
+        s.cornerRadius = opts.radius ?? 8;
+        s.backgroundColor = t.pillFill;
+        s.borderWidth = 0.75;
+        s.borderColor = t.pillBorder;
+        if (opts.size) s.size = opts.size;
+        return s;
+      },
+      drawSquareGrid(cols, rows, cell, gap, r, colorAt) {
+        const w = cols * cell + (cols - 1) * gap;
+        const h = rows * cell + (rows - 1) * gap;
+        const dc = new DrawContext();
+        dc.size = new Size(w, h);
+        dc.opaque = false;
+        dc.respectScreenScale = true;
+        for (let row = 0; row < rows; row++) {
+          for (let col = 0; col < cols; col++) {
+            const fill = colorAt(row * cols + col);
+            if (!fill) continue;
+            const path = new Path();
+            path.addRoundedRect(new Rect(col * (cell + gap), row * (cell + gap), cell, cell), r, r);
+            dc.addPath(path);
+            dc.setFillColor(fill);
+            dc.fillPath();
+          }
+        }
+        return { image: dc.getImage(), size: new Size(w, h) };
+      },
+    },
+  };
+}
+
+// ====================== DATA & FORMATTING =========================
+function formatTime(date, isAllDay) {
+  if (isAllDay) return "All day";
+  const df = new DateFormatter();
+  df.dateFormat = "HH:mm";
+  return df.string(date);
+}
+
+function formatDayShort(date) {
+  const df = new DateFormatter();
+  df.dateFormat = "EEE";
+  return df.string(date).toUpperCase();
+}
+
+function wmoToSymbol(code, isDay) {
+  if (code === 0) return isDay ? "sun.max.fill" : "moon.stars.fill";
+  if (code <= 2) return isDay ? "cloud.sun.fill" : "cloud.moon.fill";
+  if (code === 3) return "cloud.fill";
+  if (code === 45 || code === 48) return "cloud.fog.fill";
+  if (code >= 51 && code <= 67) return "cloud.drizzle.fill";
+  if (code >= 71 && code <= 77) return "cloud.snow.fill";
+  if (code >= 80 && code <= 82) return "cloud.rain.fill";
+  if (code >= 95) return "cloud.bolt.rain.fill";
+  return isDay ? "sun.max.fill" : "moon.stars.fill";
+}
+
+async function getLocationSafe() {
+  if (!CONFIG.useGPS) return CONFIG.fallbackLocation;
+  try {
+    Location.setAccuracyToThreeKilometers();
+    const loc = await Location.current();
+    let city = CONFIG.fallbackLocation.city;
+    try {
+      const geo = await Location.reverseGeocode(loc.latitude, loc.longitude);
+      if (geo && geo.length > 0) city = geo[0].locality || geo[0].administrativeArea || city;
+    } catch (_) {}
+    return { latitude: loc.latitude, longitude: loc.longitude, city };
+  } catch (_) {
+    return CONFIG.fallbackLocation;
+  }
+}
+
+async function getWeather(loc) {
+  const unitParam = CONFIG.temperatureUnit === "fahrenheit" ? "fahrenheit" : "celsius";
+  const url =
+    `https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}` +
+    `&current=temperature_2m,apparent_temperature,weather_code,is_day` +
+    `&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1` +
+    `&temperature_unit=${unitParam}`;
+  try {
+    const req = new Request(url);
+    req.timeoutInterval = 8;
+    const json = await req.loadJSON();
+    const data = {
+      temp: Math.round(json.current.temperature_2m),
+      feels: Math.round(json.current.apparent_temperature),
+      code: json.current.weather_code,
+      isDay: json.current.is_day === 1,
+      high: Math.round(json.daily.temperature_2m_max[0]),
+      low: Math.round(json.daily.temperature_2m_min[0]),
+      city: loc.city,
+    };
+    fm.writeString(CACHE_PATH, JSON.stringify(data));
+    return data;
+  } catch (_) {
+    if (fm.fileExists(CACHE_PATH)) {
+      try { return JSON.parse(fm.readString(CACHE_PATH)); } catch (_) {}
+    }
+    return { temp: "--", feels: "--", code: 0, isDay: true, high: "--", low: "--", city: loc.city };
+  }
+}
+
+async function getUpcomingEvents() {
+  const now = new Date();
+  const endWindow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7, 23, 59, 59);
+  let calendars = [];
+  if (CONFIG.calendarFilter && CONFIG.calendarFilter.length > 0) {
+    const allCals = await Calendar.forEvents();
+    const lowerSet = new Set(CONFIG.calendarFilter.map((c) => c.toLowerCase()));
+    calendars = allCals.filter((c) => lowerSet.has(c.title.toLowerCase()));
+  }
+  const raw = calendars.length > 0
+    ? await CalendarEvent.between(now, endWindow, calendars)
+    : await CalendarEvent.between(now, endWindow);
+
+  const seen = new Set();
+  const unique = [];
+  for (const ev of raw) {
+    if (!CONFIG.includeAllDayEvents && ev.isAllDay) continue;
+    if (ev.endDate <= now) continue;
+    const key = `${(ev.title || "").trim().toLowerCase()}|${ev.startDate.getTime()}|${ev.isAllDay}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(ev);
+  }
+  unique.sort((a, b) => a.startDate - b.startDate);
+  return unique.slice(0, CONFIG.maxEvents);
+}
+
+// ====================== HOME SCREEN MEDIUM ========================
+async function buildMedium(kit, theme, now, events, weather) {
+  const widget = new ListWidget();
+  kit.applyGlassBackground(widget, CONFIG.glassMode, theme);
+  widget.setPadding(13, 14, 13, 14);
+  widget.url = CONFIG.tapUrl;
+  widget.refreshAfterDate = new Date(Date.now() + CONFIG.refreshMinutes * 60 * 1000);
+
+  const root = widget.addStack();
+  root.layoutHorizontally();
+  root.topAlignContent();
+
+  // Left Column
+  const left = root.addStack();
+  left.layoutVertically();
+  left.size = new Size(126, 0);
+
+  const leftHeader = left.addStack();
+  leftHeader.layoutHorizontally();
+  leftHeader.centerAlignContent();
+
+  const dateCol = leftHeader.addStack();
+  dateCol.layoutVertically();
+  const dfDay = new DateFormatter();
+  dfDay.dateFormat = "EEE";
+  const dayTxt = dateCol.addText(dfDay.string(now).toUpperCase());
+  dayTxt.font = Font.semiboldSystemFont(9);
+  dayTxt.textColor = theme.textSecondary;
+
+  const dfDate = new DateFormatter();
+  dfDate.dateFormat = "MMM d";
+  const dateNumTxt = dateCol.addText(dfDate.string(now));
+  dateNumTxt.font = Font.boldSystemFont(15.5);
+  dateNumTxt.textColor = theme.textPrimary;
+  dateNumTxt.lineLimit = 1;
+
+  leftHeader.addSpacer();
+
+  const wxPill = kit.addGlassPill(leftHeader, theme, { padding: [4, 7, 4, 7], radius: 8 });
+  kit.addSFSymbol(wxPill, wmoToSymbol(weather.code, weather.isDay), 11, theme.textPrimary);
+  wxPill.addSpacer(3);
+  const tempTxt = wxPill.addText(`${weather.temp}\u00B0`);
+  tempTxt.font = Font.semiboldSystemFont(11.5);
+  tempTxt.textColor = theme.textPrimary;
+  tempTxt.lineLimit = 1;
+  tempTxt.minimumScaleFactor = 0.8;
+
+  left.addSpacer(9);
+
+  // 4x7 Progress Grid
+  const totalSlots = CONFIG.gridMode === "day" ? 24 : 28;
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const activeIdx =
+    CONFIG.gridMode === "day"
+      ? Math.min(23, now.getHours())
+      : Math.min(27, Math.floor(((now.getDate() - 1) / Math.max(1, daysInMonth - 1)) * 27));
+
+  const grid = kit.drawSquareGrid(7, 4, 11.5, 4.5, 3, (idx) => {
+    if (idx >= totalSlots) return null;
+    if (idx < activeIdx) return new Color("#FFFFFF", 0.42);
+    if (idx === activeIdx) return new Color("#FFFFFF", 0.98);
+    return new Color("#FFFFFF", 0.13);
+  });
+  const gImg = left.addImage(grid.image);
+  gImg.imageSize = grid.size;
+
+  left.addSpacer(9);
+
+  const bottomPill = kit.addGlassPill(left, theme, {
+    padding: [4, 7, 4, 7],
+    radius: 8,
+    size: new Size(122, 22),
+  });
+  const pillTxt = bottomPill.addText(`${weather.high}\u00B0/${weather.low}\u00B0 \u2022 ${weather.city}`);
+  pillTxt.font = Font.mediumSystemFont(9);
+  pillTxt.textColor = theme.textSecondary;
+  pillTxt.centerAlignText();
+  pillTxt.lineLimit = 1;
+  pillTxt.minimumScaleFactor = 0.72;
+
+  root.addSpacer(9);
+  kit.addHairlineVertical(root, 126, theme);
+  root.addSpacer(11);
+
+  // Right Column
+  const right = root.addStack();
+  right.layoutVertically();
+
+  const rHead = right.addStack();
+  rHead.layoutHorizontally();
+  rHead.centerAlignContent();
+  const upTxt = rHead.addText("UP NEXT");
+  upTxt.font = Font.semiboldSystemFont(9);
+  upTxt.textColor = theme.textSecondary;
+  rHead.addSpacer();
+  const cntTxt = rHead.addText(events.length > 0 ? `${events.length} Scheduled` : "Clear");
+  cntTxt.font = Font.mediumSystemFont(9);
+  cntTxt.textColor = theme.textMuted;
+
+  right.addSpacer(6);
+
+  if (events.length === 0) {
+    right.addSpacer(16);
+    const empty = kit.addGlassPill(right, theme, { padding: [8, 10, 8, 10], radius: 9 });
+    kit.addSFSymbol(empty, "checkmark.circle", 12, theme.textSecondary);
+    empty.addSpacer(6);
+    const eTxt = empty.addText("No upcoming events");
+    eTxt.font = Font.mediumSystemFont(10.5);
+    eTxt.textColor = theme.textSecondary;
+  } else {
+    const todayKey = now.toDateString();
+    events.forEach((ev, idx) => {
+      const isNow = ev.startDate <= now && ev.endDate >= now;
+      const isToday = ev.startDate.toDateString() === todayKey;
+
+      const row = right.addStack();
+      row.layoutHorizontally();
+      row.centerAlignContent();
+      row.setPadding(4, 0, 4, 0);
+
+      const bar = row.addStack();
+      bar.size = new Size(2.5, 16);
+      bar.cornerRadius = 1.25;
+      bar.backgroundColor = isNow || idx === 0 ? theme.accentBarActive : theme.accentBarIdle;
+
+      row.addSpacer(7);
+
+      const tCol = row.addStack();
+      tCol.layoutVertically();
+      const titleTxt = tCol.addText(ev.title || "Untitled");
+      titleTxt.font = isNow || idx === 0 ? Font.semiboldSystemFont(11) : Font.mediumSystemFont(10.5);
+      titleTxt.textColor = theme.textPrimary;
+      titleTxt.lineLimit = 1;
+      titleTxt.minimumScaleFactor = 0.78;
+
+      if (ev.location) {
+        const locTxt = tCol.addText(ev.location);
+        locTxt.font = Font.regularSystemFont(8.5);
+        locTxt.textColor = theme.textMuted;
+        locTxt.lineLimit = 1;
+      }
+
+      row.addSpacer(6);
+
+      const timeStr = isToday
+        ? formatTime(ev.startDate, ev.isAllDay)
+        : `${formatDayShort(ev.startDate)} ${formatTime(ev.startDate, ev.isAllDay)}`;
+      const tmTxt = row.addText(timeStr);
+      tmTxt.font = Font.regularMonospacedSystemFont(9.5);
+      tmTxt.textColor = isNow ? theme.textPrimary : theme.textSecondary;
+      tmTxt.lineLimit = 1;
+
+      if (idx < events.length - 1) kit.addHairlineHorizontal(right, 164, theme);
+    });
+  }
+  return widget;
+}
+
+// ====================== LOCK SCREEN MODES =========================
+function buildLockScreen(kit, now, events, weather, family) {
+  const widget = new ListWidget();
+  widget.url = CONFIG.tapUrl;
+  widget.refreshAfterDate = new Date(Date.now() + CONFIG.refreshMinutes * 60 * 1000);
+
+  if (family === "accessoryInline") {
+    const nextEv = events[0];
+    if (nextEv) {
+      kit.addSFSymbol(widget, "calendar", 12, Color.white());
+      const when =
+        nextEv.startDate.toDateString() === now.toDateString()
+          ? formatTime(nextEv.startDate, nextEv.isAllDay)
+          : `${formatDayShort(nextEv.startDate)} ${formatTime(nextEv.startDate, nextEv.isAllDay)}`;
+      widget.addText(` ${nextEv.title} \u2022 ${when}`);
+    } else {
+      kit.addSFSymbol(widget, wmoToSymbol(weather.code, weather.isDay), 12, Color.white());
+      widget.addText(` ${weather.temp}\u00B0 \u2022 Clear schedule`);
+    }
+    return widget;
+  }
+
+  widget.addAccessoryWidgetBackground = true;
+
+  if (family === "accessoryCircular") {
+    const stack = widget.addStack();
+    stack.layoutVertically();
+    stack.centerAlignContent();
+    const nextEv = events[0];
+    kit.addSFSymbol(stack, nextEv ? "calendar" : wmoToSymbol(weather.code, weather.isDay), 14, Color.white());
+    const t = stack.addText(
+      nextEv ? formatTime(nextEv.startDate, nextEv.isAllDay) : `${weather.temp}\u00B0`
+    );
+    t.font = Font.boldSystemFont(12);
+    t.centerAlignText();
+    t.lineLimit = 1;
+    t.minimumScaleFactor = 0.7;
+    return widget;
+  }
+
+  widget.setPadding(6, 8, 6, 8);
+  const head = widget.addStack();
+  head.layoutHorizontally();
+  head.centerAlignContent();
+  const hLbl = head.addText("UP NEXT");
+  hLbl.font = Font.boldSystemFont(9.5);
+  hLbl.textOpacity = 0.75;
+  head.addSpacer();
+  const wxTxt = head.addText(`${weather.temp}\u00B0`);
+  wxTxt.font = Font.semiboldSystemFont(9.5);
+  wxTxt.textOpacity = 0.75;
+
+  widget.addSpacer(3);
+
+  if (events.length === 0) {
+    const empty = widget.addText("No upcoming events");
+    empty.font = Font.mediumSystemFont(11);
+    empty.textOpacity = 0.85;
+  } else {
+    events.slice(0, 2).forEach((ev) => {
+      const row = widget.addStack();
+      row.layoutHorizontally();
+      row.centerAlignContent();
+      const title = row.addText(ev.title || "Event");
+      title.font = Font.semiboldSystemFont(11);
+      title.lineLimit = 1;
+      title.minimumScaleFactor = 0.75;
+      row.addSpacer(6);
+      const tm = row.addText(formatTime(ev.startDate, ev.isAllDay));
+      tm.font = Font.regularMonospacedSystemFont(10);
+      tm.textOpacity = 0.8;
+      tm.lineLimit = 1;
+    });
+  }
+  return widget;
+}
+
+// ====================== MAIN ======================================
+const { kit, theme } = await loadKit();
+const now = new Date();
+const [loc, events] = await Promise.all([getLocationSafe(), getUpcomingEvents()]);
+const weather = await getWeather(loc);
+
+const family = config.widgetFamily || "medium";
+const widget = family.startsWith("accessory")
+  ? buildLockScreen(kit, now, events, weather, family)
+  : await buildMedium(kit, theme, now, events, weather);
+
+if (config.runsInWidget) {
+  Script.setWidget(widget);
+} else {
+  await widget.presentMedium();
+}
+Script.complete();

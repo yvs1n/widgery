@@ -1,0 +1,72 @@
+{
+  "name": "Widgery",
+  "version": "1.0.0",
+  "description": "Monochrome iOS 26 Liquid Glass design system and shared Scriptable runtime for cohesive Home Screen and Lock Screen widgets.",
+  "homepage": "https://widgery.pages.dev",
+  "repository": "https://github.com/yvs1n/widgery",
+  "kitUrl": "https://widgery.pages.dev/kit/WidgeryKit.js",
+  "fallbackKitUrl": "https://raw.githubusercontent.com/yvs1n/widgery/main/kit/WidgeryKit.js",
+  "glassModeDefault": "ios26-clear",
+  "tokens": {
+    "colors": {
+      "textPrimary": { "hex": "#FFFFFF", "alpha": 0.96 },
+      "textSecondary": { "hex": "#FFFFFF", "alpha": 0.64 },
+      "textMuted": { "hex": "#FFFFFF", "alpha": 0.42 },
+      "pillFill": { "hex": "#FFFFFF", "alpha": 0.10 },
+      "pillFillStrong": { "hex": "#FFFFFF", "alpha": 0.16 },
+      "pillBorder": { "hex": "#FFFFFF", "alpha": 0.18 },
+      "cardActiveFill": { "hex": "#FFFFFF", "alpha": 0.16 },
+      "cardActiveBorder": { "hex": "#FFFFFF", "alpha": 0.30 },
+      "hairline": { "hex": "#FFFFFF", "alpha": 0.13 },
+      "accentBarActive": { "hex": "#FFFFFF", "alpha": 0.95 },
+      "accentBarIdle": { "hex": "#FFFFFF", "alpha": 0.40 },
+      "trackBg": { "hex": "#FFFFFF", "alpha": 0.14 },
+      "trackFill": { "hex": "#FFFFFF", "alpha": 0.90 },
+      "heatLevels": [
+        { "hex": "#FFFFFF", "alpha": 0.10 },
+        { "hex": "#FFFFFF", "alpha": 0.25 },
+        { "hex": "#FFFFFF", "alpha": 0.48 },
+        { "hex": "#FFFFFF", "alpha": 0.72 },
+        { "hex": "#FFFFFF", "alpha": 0.96 }
+      ]
+    },
+    "frostedDarkGradient": {
+      "locations": [0, 0.55, 1],
+      "colors": [
+        { "hex": "#141518", "alpha": 0.92 },
+        { "hex": "#1C1E22", "alpha": 0.88 },
+        { "hex": "#2A2D34", "alpha": 0.85 }
+      ]
+    },
+    "radii": {
+      "card": 11,
+      "pill": 8,
+      "badge": 6,
+      "gridCellSmall": 2.5,
+      "gridCellMedium": 3,
+      "gridCellLarge": 4.5,
+      "accentBar": 1.25
+    },
+    "borders": {
+      "pillWidth": 0.75,
+      "activeCardWidth": 1,
+      "hairlineWidth": 1
+    },
+    "spacing": {
+      "widgetPaddingSmall": [12, 12, 12, 12],
+      "widgetPaddingMedium": [13, 14, 13, 14],
+      "widgetPaddingLarge": [16, 16, 16, 16],
+      "lockScreenRectPadding": [6, 8, 6, 8]
+    },
+    "typography": {
+      "microHeader": { "weight": "semibold", "size": 9.5, "uppercase": true },
+      "heroMetric": { "weight": "bold", "size": 22 },
+      "heroDenom": { "weight": "medium", "size": 13 },
+      "rowTitle": { "weight": "medium", "size": 10.5 },
+      "rowTitleActive": { "weight": "semibold", "size": 11 },
+      "rowTime": { "weight": "monospacedRegular", "size": 9.5 },
+      "pillText": { "weight": "medium", "size": 9 }
+    },
+    "encodingRule": "Always use Unicode escapes (\\u00B0 for degree, \\u2022 for bullet) in Scriptable strings so cross-platform file transfers never corrupt UTF-8 characters."
+  }
+}

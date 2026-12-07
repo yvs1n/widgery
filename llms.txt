@@ -1,0 +1,16 @@
+# Widgery — Monochrome Liquid Glass Design System for iOS Scriptable
+
+> A hosted design system, runtime kit, and widget suite for iOS 26 Clear / Liquid Glass Home Screen and Lock Screen widgets.
+
+## Machine-Readable Endpoints
+- Design System Tokens: /spec/design-system.json
+- Shared Scriptable Kit: /kit/WidgeryKit.js
+- Agent Build Instructions: /spec/AGENT_PROMPT.md
+
+## Hosted Widgets
+- /widgets/TodayWeatherCalendar.js (Medium + Lock Screen Inline/Rect/Circular)
+- /widgets/PrayerTimesAwqaf.js (Medium + Lock Screen Inline/Rect/Circular)
+- /widgets/FocusTasksGlass.js (Small/Medium/Large + Lock Screen Inline/Rect/Circular)
+- /widgets/WeatherGlassSmall.js (Small + Lock Screen Inline/Rect/Circular)
+- /widgets/BatteryNextSmall.js (Small)
+- /widgets/BlackboarderExample.js (Medium template)
