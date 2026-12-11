@@ -49,3 +49,17 @@ Widgery hosts a shared Scriptable runtime (`kit/WidgeryKit.js`) and JSON token s
 2. Run each script once inside Scriptable to grant **Calendar** (`TodayWeatherCalendar`, `BatteryNextSmall`) and **Reminders** (`FocusTasksGlass`) permissions.
 3. Location is disabled by default (`useGPS: false`, fixed to **Sharjah 25.315, 55.3489**) so widgets never stall waiting on GPS. Flip `useGPS: true` anytime if you want live location tracking.
 4. For **UAE Awqaf v3 API**, fill in `CONFIG.awqaf` inside `widgets/PrayerTimesAwqaf.js` and reset `minuteOffsets.fajr` from `1` back to `0`.
+
+## Choosing calendars / customising a widget
+
+Scripts self-update every 12h, which overwrites edits inside the script file — so customise with things that survive updates:
+
+- **Calendars:** run `TodayWeatherCalendar` inside the Scriptable app and tap calendars to show/hide them, then **Done**. The choice is saved on-device and also applies to `BatteryNextSmall`.
+- **Widget parameter** (long-press widget → Edit Widget → Parameter):
+  - `cal:Classes,Personal` — only these calendars · `hide:Birthdays,Holidays` — everything except these
+  - `lists:Personal,Uni` — only these reminder lists (`FocusTasksGlass`)
+  - `glass:dark` / `glass:clear` / `glass:pure` — background style
+  - `max:3; allday:off` — calendar widget event count / all-day events
+  - `preview:rectangular` / `preview:circular` / `preview:inline` — run in the app to preview a Lock Screen size (clear it afterwards)
+
+Lock Screen layouts are sized for the real accessory frames: inline = one icon + one short line, circular ≈ 76×76pt centred, rectangular ≈ 172×76pt filled edge to edge.

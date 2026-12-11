@@ -565,7 +565,7 @@
           <pre class="code-box"><code id="agent-prompt-code">Read https://widgery.pages.dev/spec/design-system.json and https://widgery.pages.dev/kit/WidgeryKit.js.
 Build a self-bootstrapping Scriptable iOS widget using the exact Widgery monochrome Liquid Glass design system:
 - Load WidgeryKit.js from Scriptable local cache, refreshing from https://widgery.pages.dev/kit/WidgeryKit.js (fallback: https://raw.githubusercontent.com/yvs1n/widgery/main/kit/WidgeryKit.js) every 12h, with a minimal inline fallback if offline.
-- Support glassMode: "ios26-clear" (Color.clear() default) and "frosted-dark", plus Lock Screen accessoryInline / accessoryRectangular / accessoryCircular layouts.
+- Support glassMode: "ios26-clear" (clear-frost gradient, default), "frosted-dark" and "pure-clear", plus Lock Screen layouts sized for the real frames: inline = one icon + one short line, circular ~76x76 centred, rectangular ~172x76 filled edge to edge.
 - Always use \u00B0 and \u2022 Unicode escapes instead of raw non-ASCII punctuation, deduplicate repeated items, and never wrap centered labels in nested addSpacer() stacks.
 
 Widget to build: [DESCRIBE YOUR WIDGET HERE]</code></pre>
@@ -590,7 +590,7 @@ Widget to build: [DESCRIBE YOUR WIDGET HERE]</code></pre>
         <div class="grid-12 catalog-row">
           <div class="col-3 col-md-6 col-sm-12"><span class="catalog-name">TodayWeatherCalendar.js</span></div>
           <div class="col-2 col-md-6 col-sm-12"><span class="catalog-size">Medium · Lock</span></div>
-          <div class="col-5 col-md-12"><p class="catalog-desc">Date, Sharjah weather badge, 4×7 month grid, and deduplicated UP NEXT events.</p></div>
+          <div class="col-5 col-md-12"><p class="catalog-desc">Date, Sharjah weather badge, 4×7 month grid, and upcoming events from the calendars you pick — run it in Scriptable to choose, or set a cal:/hide: widget parameter.</p></div>
           <div class="col-2 col-md-12 catalog-act"><a class="copy-button" href="./widgets/TodayWeatherCalendar.js" target="_blank">Open .js</a></div>
         </div>
         <div class="grid-12 catalog-row">
@@ -607,8 +607,8 @@ Widget to build: [DESCRIBE YOUR WIDGET HERE]</code></pre>
         </div>
         <div class="grid-12 catalog-row">
           <div class="col-3 col-md-6 col-sm-12"><span class="catalog-name">BatteryNextSmall.js</span></div>
-          <div class="col-2 col-md-6 col-sm-12"><span class="catalog-size">Small</span></div>
-          <div class="col-5 col-md-12"><p class="catalog-desc">Battery %, 2×10 power &amp; day-progress grid, and single-line next Calendar event.</p></div>
+          <div class="col-2 col-md-6 col-sm-12"><span class="catalog-size">Small · Lock</span></div>
+          <div class="col-5 col-md-12"><p class="catalog-desc">Battery %, 2×10 power &amp; day-progress grid, and next event from your chosen calendars.</p></div>
           <div class="col-2 col-md-12 catalog-act"><a class="copy-button" href="./widgets/BatteryNextSmall.js" target="_blank">Open .js</a></div>
         </div>
         <div class="grid-12 catalog-row">

@@ -26,6 +26,26 @@ const CONFIG = {
 };
 
 const fm = FileManager.local();
+
+// Widget parameter extras (survive self-update):
+//   glass:dark|clear|pure   preview:rectangular|circular|inline (in-app test)
+const PARAM_RAW = String(args.widgetParameter || "");
+const PARAM_PREVIEW = (() => {
+  const m = PARAM_RAW.match(/preview\s*[:=]\s*(rectangular|circular|inline)/i);
+  return m ? "accessory" + m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : null;
+})();
+(() => {
+  const m = PARAM_RAW.match(/glass\s*[:=]\s*(dark|clear|pure)/i);
+  if (m) CONFIG.glassMode = m[1].toLowerCase() === "dark" ? "frosted-dark" : m[1].toLowerCase() === "pure" ? "pure-clear" : "ios26-clear";
+})();
+async function presentWidget(widget, family, fallback) {
+  if (config.runsInWidget) { Script.setWidget(widget); return; }
+  if (family === "accessoryRectangular") await widget.presentAccessoryRectangular();
+  else if (family === "accessoryCircular") await widget.presentAccessoryCircular();
+  else if (family === "accessoryInline") await widget.presentAccessoryInline();
+  else if (fallback === "small") await widget.presentSmall();
+  else await widget.presentMedium();
+}
 const CACHE_PATH = fm.joinPath(fm.documentsDirectory(), "widgery_weather_small_cache.json");
 
 async function loadKit() {
@@ -392,14 +412,18 @@ function buildLockScreen(kit, wx, info, family) {
   widget.addAccessoryWidgetBackground = true;
 
   if (family === "accessoryCircular") {
-    const stack = widget.addStack();
-    stack.layoutVertically();
-    stack.centerAlignContent();
-    stack.addImage(drawCircularWeatherGauge(wx)).imageSize = new Size(56, 56);
+    widget.setPadding(0, 0, 0, 0);
+    widget.addSpacer();
+    const row = widget.addStack();
+    row.layoutHorizontally();
+    row.addSpacer();
+    row.addImage(drawCircularWeatherGauge(wx)).imageSize = new Size(68, 68);
+    row.addSpacer();
+    widget.addSpacer();
     return widget;
   }
 
-  widget.setPadding(4, 7, 4, 7);
+  widget.setPadding(8, 11, 8, 11);
   const root = widget.addStack();
   root.layoutHorizontally();
   root.centerAlignContent();
@@ -430,7 +454,7 @@ function buildLockScreen(kit, wx, info, family) {
   root.addSpacer(7);
 
   const div = root.addStack();
-  div.size = new Size(1, 36);
+  div.size = new Size(1, 48);
   div.backgroundColor = new Color("#FFFFFF", 0.25);
 
   root.addSpacer(7);
@@ -444,7 +468,7 @@ function buildLockScreen(kit, wx, info, family) {
     const col = right.addStack();
     col.layoutVertically();
     col.centerAlignContent();
-    col.size = new Size(0, 38);
+    col.size = new Size(24, 0);
 
     const hr = col.addText(h.hour);
     hr.font = Font.mediumSystemFont(7.5);
@@ -475,14 +499,10 @@ const loc = await getLocationSafe();
 const wx = await fetchWeather(loc);
 const info = wmoInfo(wx.code, wx.isDay);
 
-const family = config.widgetFamily || "small";
+const family = (!config.runsInWidget && PARAM_PREVIEW) || config.widgetFamily || "small";
 const widget = family.startsWith("accessory")
   ? buildLockScreen(kit, wx, info, family)
   : buildSmall(kit, theme, wx, info);
 
-if (config.runsInWidget) {
-  Script.setWidget(widget);
-} else {
-  await widget.presentSmall();
-}
+await presentWidget(widget, family, "small");
 Script.complete();

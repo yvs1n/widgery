@@ -16,12 +16,58 @@ const CONFIG = {
   kitCacheHours: 12,
   autoUpdateScript: true,
 
-  glassMode: "ios26-clear", // "ios26-clear" | "frosted-dark"
+  glassMode: "ios26-clear", // "ios26-clear" | "frosted-dark" | "pure-clear"
+  // Calendars: uses the picker saved by TodayWeatherCalendar (run it in the
+  // Scriptable app), or widget parameter "cal:A,B" / "hide:A,B".
   tapUrl: "calshow://",
   refreshMinutes: 10,
 };
 
 const fm = FileManager.local();
+
+// Widget parameter extras (survive self-update):
+//   glass:dark|clear|pure   preview:rectangular|circular|inline (in-app test)
+const PARAM_RAW = String(args.widgetParameter || "");
+const PARAM_PREVIEW = (() => {
+  const m = PARAM_RAW.match(/preview\s*[:=]\s*(rectangular|circular|inline)/i);
+  return m ? "accessory" + m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : null;
+})();
+(() => {
+  const m = PARAM_RAW.match(/glass\s*[:=]\s*(dark|clear|pure)/i);
+  if (m) CONFIG.glassMode = m[1].toLowerCase() === "dark" ? "frosted-dark" : m[1].toLowerCase() === "pure" ? "pure-clear" : "ios26-clear";
+})();
+async function presentWidget(widget, family, fallback) {
+  if (config.runsInWidget) { Script.setWidget(widget); return; }
+  if (family === "accessoryRectangular") await widget.presentAccessoryRectangular();
+  else if (family === "accessoryCircular") await widget.presentAccessoryCircular();
+  else if (family === "accessoryInline") await widget.presentAccessoryInline();
+  else if (fallback === "small") await widget.presentSmall();
+  else await widget.presentMedium();
+}
+
+const CAL_PREFS_PATH = fm.joinPath(fm.documentsDirectory(), "widgery_calendar_selection.json");
+async function resolveCalendars() {
+  const all = await Calendar.forEvents();
+  const seg = (key) => {
+    const m = PARAM_RAW.match(new RegExp("(?:^|[;|])\\s*(?:" + key + ")\\s*[:=]\\s*([^;|]+)", "i"));
+    return m ? m[1].split(",").map((x) => x.trim().toLowerCase()).filter(Boolean) : null;
+  };
+  const include = seg("cal(?:endars?)?|include");
+  const exclude = seg("hide|exclude");
+  if (include) return all.filter((c) => include.includes(String(c.title).toLowerCase()));
+  if (exclude) return all.filter((c) => !exclude.includes(String(c.title).toLowerCase()));
+  try {
+    if (fm.fileExists(CAL_PREFS_PATH)) {
+      const prefs = JSON.parse(fm.readString(CAL_PREFS_PATH));
+      if (prefs && prefs.mode === "include") {
+        const ids = new Set(prefs.identifiers || []);
+        const titles = new Set((prefs.titles || []).map((t) => t.toLowerCase()));
+        return all.filter((c) => ids.has(c.identifier) || titles.has(String(c.title).toLowerCase()));
+      }
+    }
+  } catch (_) {}
+  return all;
+}
 
 async function loadKit() {
   const kitPath = fm.joinPath(fm.documentsDirectory(), "WidgeryKit.js");
@@ -125,7 +171,9 @@ async function getNextEvent() {
   try {
     const now = new Date();
     const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3, 23, 59, 59);
-    const events = await CalendarEvent.between(now, end);
+    const calendars = await resolveCalendars();
+    if (calendars.length === 0) return null; // user selected no calendars
+    const events = await CalendarEvent.between(now, end, calendars);
     const seen = new Set();
     const upcoming = [];
     for (const e of events) {
@@ -216,14 +264,18 @@ function buildLockScreen(kit, batPct, isCharging, nextEvent, now, family) {
   widget.addAccessoryWidgetBackground = true;
 
   if (family === "accessoryCircular") {
-    const stack = widget.addStack();
-    stack.layoutVertically();
-    stack.centerAlignContent();
-    stack.addImage(drawBatteryCircularGauge(batPct, isCharging)).imageSize = new Size(56, 56);
+    widget.setPadding(0, 0, 0, 0);
+    widget.addSpacer();
+    const row = widget.addStack();
+    row.layoutHorizontally();
+    row.addSpacer();
+    row.addImage(drawBatteryCircularGauge(batPct, isCharging)).imageSize = new Size(68, 68);
+    row.addSpacer();
+    widget.addSpacer();
     return widget;
   }
 
-  widget.setPadding(4, 7, 4, 7);
+  widget.setPadding(8, 11, 8, 11);
   const top = widget.addStack();
   top.layoutHorizontally();
   top.centerAlignContent();
@@ -232,23 +284,23 @@ function buildLockScreen(kit, batPct, isCharging, nextEvent, now, family) {
   top.addText(`BATTERY ${batPct}%`).font = Font.boldSystemFont(9.5);
   top.addSpacer();
 
-  widget.addSpacer(4);
+  widget.addSpacer();
   const barDc = new DrawContext();
-  barDc.size = new Size(140, 5);
+  barDc.size = new Size(150, 5);
   barDc.opaque = false;
   barDc.respectScreenScale = true;
   const bgP = new Path();
-  bgP.addRoundedRect(new Rect(0, 0, 140, 5), 2.5, 2.5);
+  bgP.addRoundedRect(new Rect(0, 0, 150, 5), 2.5, 2.5);
   barDc.addPath(bgP);
   barDc.setFillColor(new Color("#FFFFFF", 0.22));
   barDc.fillPath();
   const fgP = new Path();
-  fgP.addRoundedRect(new Rect(0, 0, Math.max(5, Math.round(140 * (batPct / 100))), 5), 2.5, 2.5);
+  fgP.addRoundedRect(new Rect(0, 0, Math.max(5, Math.round(150 * (batPct / 100))), 5), 2.5, 2.5);
   barDc.addPath(fgP);
   barDc.setFillColor(new Color("#FFFFFF", 0.94));
   barDc.fillPath();
-  widget.addImage(barDc.getImage()).imageSize = new Size(140, 5);
-  widget.addSpacer(4);
+  widget.addImage(barDc.getImage()).imageSize = new Size(150, 5);
+  widget.addSpacer();
 
   const sub = widget.addText(nextEvent ? formatEventShort(nextEvent, now) : "Clear schedule");
   sub.font = Font.mediumSystemFont(9.5);
@@ -269,7 +321,7 @@ async function buildWidget() {
   const dayPct = Math.round(((now.getHours() * 60 + now.getMinutes()) / 1440) * 100);
   const nextEvent = await getNextEvent();
 
-  const family = config.widgetFamily || "small";
+  const family = (!config.runsInWidget && PARAM_PREVIEW) || config.widgetFamily || "small";
   if (family.startsWith("accessory")) {
     return buildLockScreen(kit, batPct, isCharging, nextEvent, now, family);
   }
@@ -356,9 +408,5 @@ async function buildWidget() {
 }
 
 const widget = await buildWidget();
-if (config.runsInWidget) {
-  Script.setWidget(widget);
-} else {
-  await widget.presentSmall();
-}
+await presentWidget(widget, (!config.runsInWidget && PARAM_PREVIEW) || config.widgetFamily || "small", "small");
 Script.complete();

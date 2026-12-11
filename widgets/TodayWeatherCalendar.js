@@ -4,12 +4,18 @@
 
 /**
  * TodayWeatherCalendar.js — Widgery Medium + Lock Screen Widget
- * Fixes applied:
- *  - Deduplicates repeated Calendar events across synced accounts
- *  - Prevents 23° badge wrapping onto 2 lines
- *  - Prevents "H/L • Sharjah" bottom pill truncation
- *  - Uses Unicode escapes (\u00B0, \u2022) to avoid encoding mojibake
- *  - Bootstraps shared styling from hosted WidgeryKit.js (with offline cache)
+ *
+ * Choosing calendars (survives self-update — do NOT edit CONFIG for this):
+ *  1. Run this script inside the Scriptable app: tap calendars to show/hide,
+ *     then Done. The choice is saved on-device and shared with BatteryNext.
+ *  2. Or long-press the widget -> Edit Widget -> Parameter, e.g.
+ *       cal:Classes,Personal        only these calendars
+ *       hide:Birthdays,Holidays     everything except these
+ *       cal:Classes; glass:dark; max:3; allday:off
+ *     A parameter always wins over the saved picker choice.
+ *  3. Preview a Lock Screen size from the app with parameter
+ *     preview:rectangular / preview:circular / preview:inline
+ *     (set it, run in app, then clear it).
  */
 
 const CONFIG = {
@@ -18,11 +24,13 @@ const CONFIG = {
   kitCacheHours: 12,
   autoUpdateScript: true,
 
-  glassMode: "ios26-clear", // "ios26-clear" | "frosted-dark"
-  calendarFilter: [],       // e.g. ["Classes", "University"] or [] for all
+  glassMode: "ios26-clear", // "ios26-clear" | "frosted-dark" | "pure-clear"
+  calendarFilter: [],       // legacy fallback only; prefer the in-app picker
+                            // or widget parameter (self-update overwrites edits)
+  chooseCalendarsWhenRunInApp: true,
   includeAllDayEvents: true,
   maxEvents: 4,
-  gridMode: "month",        // "month" | "day"
+  gridMode: "month",        // "month" | "day" (or widget parameter grid:day)
 
   temperatureUnit: "celsius",
   useGPS: false,            // false = always use Sharjah below; true = follow GPS
@@ -34,6 +42,128 @@ const CONFIG = {
 
 const fm = FileManager.local();
 const CACHE_PATH = fm.joinPath(fm.documentsDirectory(), "widgery_today_weather_cache.json");
+
+const CAL_PREFS_PATH = fm.joinPath(fm.documentsDirectory(), "widgery_calendar_selection.json");
+
+// Widget parameter: "cal:A,B" | "hide:A,B" | "A,B" plus optional
+// "; glass:dark|clear|pure; max:3; allday:off; preview:rectangular"
+function parseWidgetParameter() {
+  const out = { include: null, exclude: null, preview: null };
+  const raw = String(args.widgetParameter || "").trim();
+  if (!raw) return out;
+  for (const part of raw.split(/[;|]/)) {
+    const seg = part.trim();
+    if (!seg) continue;
+    const m = seg.match(/^([a-zA-Z]+)\s*[:=]\s*(.*)$/);
+    const key = m ? m[1].toLowerCase() : "";
+    const val = m ? m[2].trim() : seg;
+    const list = () => val.split(",").map((x) => x.trim()).filter(Boolean);
+    if (key === "cal" || key === "cals" || key === "calendars" || key === "include" || key === "") {
+      out.include = list();
+    } else if (key === "hide" || key === "exclude" || key === "without") {
+      out.exclude = list();
+    } else if (key === "glass") {
+      const v = val.toLowerCase();
+      CONFIG.glassMode = v === "dark" ? "frosted-dark" : v === "pure" ? "pure-clear" : "ios26-clear";
+    } else if (key === "max") {
+      const n = parseInt(val, 10);
+      if (n > 0) CONFIG.maxEvents = Math.min(n, 6);
+    } else if (key === "allday") {
+      CONFIG.includeAllDayEvents = !/^(off|no|false|0)$/i.test(val);
+    } else if (key === "grid") {
+      CONFIG.gridMode = val.toLowerCase() === "day" ? "day" : "month";
+    } else if (key === "preview") {
+      out.preview = val.toLowerCase();
+    } else if (key === "picker") {
+      if (/^(off|no|false|0)$/i.test(val)) CONFIG.chooseCalendarsWhenRunInApp = false;
+    }
+  }
+  return out;
+}
+const PARAM = parseWidgetParameter();
+
+function loadCalendarPrefs() {
+  try {
+    if (fm.fileExists(CAL_PREFS_PATH)) return JSON.parse(fm.readString(CAL_PREFS_PATH));
+  } catch (_) {}
+  return null;
+}
+function saveCalendarPrefs(prefs) {
+  try { fm.writeString(CAL_PREFS_PATH, JSON.stringify(prefs)); } catch (_) {}
+}
+
+// Resolve which calendars to read. Returns { calendars, restricted }.
+// restricted=true with an empty list means "user selected none / no match"
+// and must show nothing — never silently fall back to every calendar.
+async function resolveCalendars() {
+  const all = await Calendar.forEvents();
+  const byName = (names) => {
+    const wanted = new Set(names.map((n) => n.toLowerCase()));
+    return all.filter((c) => wanted.has(String(c.title).toLowerCase()));
+  };
+  if (PARAM.include) return { calendars: byName(PARAM.include), restricted: true, all };
+  if (PARAM.exclude) {
+    const hidden = new Set(PARAM.exclude.map((n) => n.toLowerCase()));
+    return { calendars: all.filter((c) => !hidden.has(String(c.title).toLowerCase())), restricted: true, all };
+  }
+  const prefs = loadCalendarPrefs();
+  if (prefs && prefs.mode === "include") {
+    const ids = new Set(prefs.identifiers || []);
+    const titles = new Set((prefs.titles || []).map((t) => t.toLowerCase()));
+    const picked = all.filter((c) => ids.has(c.identifier) || titles.has(String(c.title).toLowerCase()));
+    return { calendars: picked, restricted: true, all };
+  }
+  if (CONFIG.calendarFilter && CONFIG.calendarFilter.length > 0) {
+    return { calendars: byName(CONFIG.calendarFilter), restricted: true, all };
+  }
+  return { calendars: all, restricted: false, all };
+}
+
+// In-app picker: run the script in Scriptable, tap to toggle, Done to save.
+async function chooseCalendarsInteractive() {
+  const all = await Calendar.forEvents();
+  if (!all.length) return;
+  const prefs = loadCalendarPrefs();
+  let selected = null; // null = all calendars
+  if (prefs && prefs.mode === "include") {
+    const ids = new Set(prefs.identifiers || []);
+    const titles = new Set((prefs.titles || []).map((t) => t.toLowerCase()));
+    selected = new Set(all.filter((c) => ids.has(c.identifier) || titles.has(String(c.title).toLowerCase())).map((c) => c.identifier));
+  }
+  while (true) {
+    const alert = new Alert();
+    alert.title = "Widgery calendars";
+    alert.message = "Tap a calendar to show or hide it in the widget. \u2713 = shown.";
+    for (const cal of all) {
+      const shown = selected === null || selected.has(cal.identifier);
+      alert.addAction(`${shown ? "\u2713" : "\u25CB"}  ${cal.title}`);
+    }
+    alert.addAction("Show all calendars");
+    alert.addAction("Done");
+    alert.addCancelAction("Cancel");
+    const idx = await alert.presentAlert();
+    if (idx < 0 || idx === all.length + 1) break; // Cancel / Done
+    if (idx === all.length) {
+      selected = null;
+    } else {
+      if (selected === null) selected = new Set(all.map((c) => c.identifier));
+      const id = all[idx].identifier;
+      if (selected.has(id)) selected.delete(id); else selected.add(id);
+      if (selected.size === all.length) selected = null;
+    }
+    if (selected === null) {
+      saveCalendarPrefs({ mode: "all", updatedAt: Date.now() });
+    } else {
+      const picked = all.filter((c) => selected.has(c.identifier));
+      saveCalendarPrefs({
+        mode: "include",
+        identifiers: picked.map((c) => c.identifier),
+        titles: picked.map((c) => c.title),
+        updatedAt: Date.now(),
+      });
+    }
+  }
+}
 
 // ====================== WIDGERY KIT LOADER ========================
 async function loadKit() {
@@ -247,15 +377,9 @@ async function getWeather(loc) {
 async function getUpcomingEvents() {
   const now = new Date();
   const endWindow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7, 23, 59, 59);
-  let calendars = [];
-  if (CONFIG.calendarFilter && CONFIG.calendarFilter.length > 0) {
-    const allCals = await Calendar.forEvents();
-    const lowerSet = new Set(CONFIG.calendarFilter.map((c) => c.toLowerCase()));
-    calendars = allCals.filter((c) => lowerSet.has(c.title.toLowerCase()));
-  }
-  const raw = calendars.length > 0
-    ? await CalendarEvent.between(now, endWindow, calendars)
-    : await CalendarEvent.between(now, endWindow);
+  const { calendars, restricted } = await resolveCalendars();
+  if (restricted && calendars.length === 0) return []; // selected none / no match
+  const raw = await CalendarEvent.between(now, endWindow, calendars);
 
   const seen = new Set();
   const unique = [];
@@ -269,6 +393,21 @@ async function getUpcomingEvents() {
   }
   unique.sort((a, b) => a.startDate - b.startDate);
   return unique.slice(0, CONFIG.maxEvents);
+}
+
+function eventMeta(ev, now) {
+  const isToday = ev.startDate.toDateString() === now.toDateString();
+  const when = isToday
+    ? formatTime(ev.startDate, ev.isAllDay)
+    : `${formatDayShort(ev.startDate)} ${formatTime(ev.startDate, ev.isAllDay)}`;
+  const bits = [when];
+  if (ev.calendar && ev.calendar.title) bits.push(ev.calendar.title);
+  else if (ev.location) bits.push(ev.location);
+  return bits.join(" \u2022 ");
+}
+function truncate(str, max) {
+  const t = String(str || "");
+  return t.length > max ? t.slice(0, max - 1).trimEnd() + "\u2026" : t;
 }
 
 // ====================== HOME SCREEN MEDIUM ========================
@@ -443,7 +582,7 @@ function buildLockScreen(kit, now, events, weather, family) {
         nextEv.startDate.toDateString() === now.toDateString()
           ? formatTime(nextEv.startDate, nextEv.isAllDay)
           : `${formatDayShort(nextEv.startDate)} ${formatTime(nextEv.startDate, nextEv.isAllDay)}`;
-      widget.addText(` ${nextEv.title} \u2022 ${when}`);
+      widget.addText(` ${truncate(nextEv.title, 26)} \u2022 ${when}`);
     } else {
       kit.addSFSymbol(widget, wmoToSymbol(weather.code, weather.isDay), 12, Color.white());
       widget.addText(` ${weather.temp}\u00B0 \u2022 Clear schedule`);
@@ -454,6 +593,8 @@ function buildLockScreen(kit, now, events, weather, family) {
   widget.addAccessoryWidgetBackground = true;
 
   if (family === "accessoryCircular") {
+    widget.setPadding(0, 0, 0, 0);
+    widget.addSpacer();
     const stack = widget.addStack();
     stack.layoutVertically();
     stack.centerAlignContent();
@@ -466,10 +607,11 @@ function buildLockScreen(kit, now, events, weather, family) {
     t.centerAlignText();
     t.lineLimit = 1;
     t.minimumScaleFactor = 0.7;
+    widget.addSpacer();
     return widget;
   }
 
-  widget.setPadding(4, 7, 4, 7);
+  widget.setPadding(8, 11, 8, 11);
   const head = widget.addStack();
   head.layoutHorizontally();
   head.centerAlignContent();
@@ -481,7 +623,7 @@ function buildLockScreen(kit, now, events, weather, family) {
   wxTxt.font = Font.semiboldSystemFont(9);
   wxTxt.textOpacity = 0.78;
 
-  widget.addSpacer(2);
+  widget.addSpacer();
 
   if (events.length === 0) {
     const empty = widget.addText("No upcoming events");
@@ -503,6 +645,7 @@ function buildLockScreen(kit, now, events, weather, family) {
       tm.lineLimit = 1;
     });
   }
+  widget.addSpacer();
   return widget;
 }
 
@@ -511,17 +654,29 @@ const { kit, theme } = await loadKit();
 if (CONFIG.autoUpdateScript && kit.maybeSelfUpdate) {
   await kit.maybeSelfUpdate("TodayWeatherCalendar.js", CONFIG.kitCacheHours);
 }
+if (!config.runsInWidget && CONFIG.chooseCalendarsWhenRunInApp && !PARAM.preview) {
+  await chooseCalendarsInteractive();
+}
 const now = new Date();
 const [loc, events] = await Promise.all([getLocationSafe(), getUpcomingEvents()]);
 const weather = await getWeather(loc);
 
-const family = config.widgetFamily || "medium";
+let family = config.widgetFamily || "medium";
+if (!config.runsInWidget && PARAM.preview) {
+  family = { rectangular: "accessoryRectangular", circular: "accessoryCircular", inline: "accessoryInline" }[PARAM.preview] || family;
+}
 const widget = family.startsWith("accessory")
   ? buildLockScreen(kit, now, events, weather, family)
   : await buildMedium(kit, theme, now, events, weather);
 
 if (config.runsInWidget) {
   Script.setWidget(widget);
+} else if (family === "accessoryRectangular") {
+  await widget.presentAccessoryRectangular();
+} else if (family === "accessoryCircular") {
+  await widget.presentAccessoryCircular();
+} else if (family === "accessoryInline") {
+  await widget.presentAccessoryInline();
 } else {
   await widget.presentMedium();
 }

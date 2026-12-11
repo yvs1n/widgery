@@ -50,6 +50,26 @@ const PRAYERS = [
 ];
 
 const fm = FileManager.local();
+
+// Widget parameter extras (survive self-update):
+//   glass:dark|clear|pure   preview:rectangular|circular|inline (in-app test)
+const PARAM_RAW = String(args.widgetParameter || "");
+const PARAM_PREVIEW = (() => {
+  const m = PARAM_RAW.match(/preview\s*[:=]\s*(rectangular|circular|inline)/i);
+  return m ? "accessory" + m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : null;
+})();
+(() => {
+  const m = PARAM_RAW.match(/glass\s*[:=]\s*(dark|clear|pure)/i);
+  if (m) CONFIG.glassMode = m[1].toLowerCase() === "dark" ? "frosted-dark" : m[1].toLowerCase() === "pure" ? "pure-clear" : "ios26-clear";
+})();
+async function presentWidget(widget, family, fallback) {
+  if (config.runsInWidget) { Script.setWidget(widget); return; }
+  if (family === "accessoryRectangular") await widget.presentAccessoryRectangular();
+  else if (family === "accessoryCircular") await widget.presentAccessoryCircular();
+  else if (family === "accessoryInline") await widget.presentAccessoryInline();
+  else if (fallback === "small") await widget.presentSmall();
+  else await widget.presentMedium();
+}
 const MONTH_CACHE_PATH = fm.joinPath(fm.documentsDirectory(), "widgery_prayer_month_cache.json");
 const AWQAF_LOC_CACHE = fm.joinPath(fm.documentsDirectory(), "widgery_awqaf_locations.json");
 const AWQAF_TOKEN_CACHE = fm.joinPath(fm.documentsDirectory(), "widgery_awqaf_token.json");
@@ -835,29 +855,33 @@ function buildLockScreen(kit, state, now, family, shortCallig) {
   widget.addAccessoryWidgetBackground = true;
 
   if (family === "accessoryCircular") {
-    const stack = widget.addStack();
-    stack.layoutVertically();
-    stack.centerAlignContent();
-    stack.addImage(drawCircularPrayerGauge(state, now)).imageSize = new Size(56, 56);
+    widget.setPadding(0, 0, 0, 0);
+    widget.addSpacer();
+    const row = widget.addStack();
+    row.layoutHorizontally();
+    row.addSpacer();
+    row.addImage(drawCircularPrayerGauge(state, now)).imageSize = new Size(68, 68);
+    row.addSpacer();
+    widget.addSpacer();
     return widget;
   }
 
   // Optimized Rectangular: Half-clock dome cradling Arabic calligraphy on left | Nearest Prayer Time on right
-  widget.setPadding(3, 6, 3, 6);
+  widget.setPadding(7, 10, 7, 11);
   const root = widget.addStack();
   root.layoutHorizontally();
   root.centerAlignContent();
 
   const domeImg = drawHalfClockDial(state, {
-    width: 76,
-    height: 46,
-    radius: 29,
-    cx: 38,
-    cy: 38,
+    width: 84,
+    height: 56,
+    radius: 34,
+    cx: 42,
+    cy: 46,
     calligraphyAsset: shortCallig,
     showLabels: false,
   });
-  root.addImage(domeImg).imageSize = new Size(76, 46);
+  root.addImage(domeImg).imageSize = new Size(84, 56);
 
   root.addSpacer();
 
@@ -903,14 +927,10 @@ const [fullCallig, shortCallig] = await Promise.all([
   getCalligraphyAsset(`short_${state.nextSlot.key}`),
 ]);
 
-const family = config.widgetFamily || "medium";
+const family = (!config.runsInWidget && PARAM_PREVIEW) || config.widgetFamily || "medium";
 const widget = family.startsWith("accessory")
   ? buildLockScreen(kit, state, now, family, shortCallig)
   : buildMedium(kit, theme, loc, schedule, state, now, fullCallig);
 
-if (config.runsInWidget) {
-  Script.setWidget(widget);
-} else {
-  await widget.presentMedium();
-}
+await presentWidget(widget, family, "medium");
 Script.complete();

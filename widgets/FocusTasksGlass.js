@@ -15,7 +15,9 @@ const CONFIG = {
   kitCacheHours: 12,
   autoUpdateScript: true,
 
-  glassMode: "ios26-clear", // "ios26-clear" | "frosted-dark"
+  glassMode: "ios26-clear", // "ios26-clear" | "frosted-dark" | "pure-clear"
+  // Reminder lists: widget parameter "lists:A,B" / "hide:A,B" wins over this
+  // (self-update overwrites CONFIG edits, parameters survive).
   reminderLists: [],
   dailyTargetForFullBright: 5,
   includeUndatedIncompleteInUpNext: true,
@@ -24,6 +26,26 @@ const CONFIG = {
 };
 
 const fm = FileManager.local();
+
+// Widget parameter extras (survive self-update):
+//   glass:dark|clear|pure   preview:rectangular|circular|inline (in-app test)
+const PARAM_RAW = String(args.widgetParameter || "");
+const PARAM_PREVIEW = (() => {
+  const m = PARAM_RAW.match(/preview\s*[:=]\s*(rectangular|circular|inline)/i);
+  return m ? "accessory" + m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : null;
+})();
+(() => {
+  const m = PARAM_RAW.match(/glass\s*[:=]\s*(dark|clear|pure)/i);
+  if (m) CONFIG.glassMode = m[1].toLowerCase() === "dark" ? "frosted-dark" : m[1].toLowerCase() === "pure" ? "pure-clear" : "ios26-clear";
+})();
+async function presentWidget(widget, family, fallback) {
+  if (config.runsInWidget) { Script.setWidget(widget); return; }
+  if (family === "accessoryRectangular") await widget.presentAccessoryRectangular();
+  else if (family === "accessoryCircular") await widget.presentAccessoryCircular();
+  else if (family === "accessoryInline") await widget.presentAccessoryInline();
+  else if (fallback === "small") await widget.presentSmall();
+  else await widget.presentMedium();
+}
 
 async function loadKit() {
   const kitPath = fm.joinPath(fm.documentsDirectory(), "WidgeryKit.js");
@@ -155,16 +177,31 @@ async function loadReminderStats() {
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
   const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
 
-  let calendars = [];
-  if (CONFIG.reminderLists && CONFIG.reminderLists.length > 0) {
-    const allLists = await Calendar.forReminders();
+  const seg = (key) => {
+    const m = PARAM_RAW.match(new RegExp("(?:^|[;|])\\s*(?:" + key + ")\\s*[:=]\\s*([^;|]+)", "i"));
+    return m ? m[1].split(",").map((x) => x.trim().toLowerCase()).filter(Boolean) : null;
+  };
+  const include = seg("lists?|include");
+  const exclude = seg("hide|exclude");
+  const allLists = await Calendar.forReminders();
+  let calendars = allLists;
+  let restricted = false;
+  if (include) {
+    restricted = true;
+    calendars = allLists.filter((c) => include.includes(String(c.title).toLowerCase()));
+  } else if (exclude) {
+    restricted = true;
+    calendars = allLists.filter((c) => !exclude.includes(String(c.title).toLowerCase()));
+  } else if (CONFIG.reminderLists && CONFIG.reminderLists.length > 0) {
+    restricted = true;
     const filterSet = new Set(CONFIG.reminderLists.map((n) => n.toLowerCase()));
-    calendars = allLists.filter((c) => filterSet.has(c.title.toLowerCase()));
+    calendars = allLists.filter((c) => filterSet.has(String(c.title).toLowerCase()));
   }
 
   let allReminders = [];
   try {
-    allReminders = calendars.length > 0 ? await Reminder.all(calendars) : await Reminder.all();
+    // Restricted + no match = show nothing, never silently show every list.
+    allReminders = restricted && calendars.length === 0 ? [] : await Reminder.all(calendars);
   } catch (_) { allReminders = []; }
 
   const dailyCounts = {};
@@ -557,13 +594,17 @@ function buildLockScreen(kit, theme, widget, stats, family) {
   }
   widget.addAccessoryWidgetBackground = true;
   if (family === "accessoryCircular") {
-    const stack = widget.addStack();
-    stack.layoutVertically();
-    stack.centerAlignContent();
-    stack.addImage(drawCircularTaskGauge(stats)).imageSize = new Size(56, 56);
+    widget.setPadding(0, 0, 0, 0);
+    widget.addSpacer();
+    const row = widget.addStack();
+    row.layoutHorizontally();
+    row.addSpacer();
+    row.addImage(drawCircularTaskGauge(stats)).imageSize = new Size(68, 68);
+    row.addSpacer();
+    widget.addSpacer();
     return;
   }
-  widget.setPadding(4, 7, 4, 7);
+  widget.setPadding(8, 11, 8, 11);
   const top = widget.addStack();
   top.layoutHorizontally();
   top.centerAlignContent();
@@ -572,14 +613,14 @@ function buildLockScreen(kit, theme, widget, stats, family) {
   const st = top.addText(`${stats.streak}d streak`);
   st.font = Font.mediumSystemFont(9);
   st.textOpacity = 0.75;
-  widget.addSpacer(3);
+  widget.addSpacer();
   const nextTask = stats.upNext[0];
   const row = widget.addText(nextTask ? `Next: ${nextTask.title}` : "All tasks completed");
   row.font = Font.mediumSystemFont(10.5);
   row.lineLimit = 1;
   row.textOpacity = 0.90;
-  widget.addSpacer(4);
-  const miniGrid = drawHeatmap(kit, theme, stats.dailyCounts, stats.now, 10, 1, 9, 4, 2);
+  widget.addSpacer();
+  const miniGrid = drawHeatmap(kit, theme, stats.dailyCounts, stats.now, 10, 1, 11.5, 3.5, 2);
   widget.addImage(miniGrid.image).imageSize = miniGrid.size;
 }
 
@@ -592,7 +633,7 @@ const widget = new ListWidget();
 widget.url = CONFIG.tapUrl;
 widget.refreshAfterDate = new Date(Date.now() + CONFIG.refreshMinutes * 60 * 1000);
 
-const family = config.widgetFamily || "medium";
+const family = (!config.runsInWidget && PARAM_PREVIEW) || config.widgetFamily || "medium";
 if (family.startsWith("accessory")) {
   buildLockScreen(kit, theme, widget, stats, family);
 } else {
@@ -602,9 +643,5 @@ if (family.startsWith("accessory")) {
   else buildMedium(kit, theme, widget, stats);
 }
 
-if (config.runsInWidget) {
-  Script.setWidget(widget);
-} else {
-  await widget.presentMedium();
-}
+await presentWidget(widget, family, "medium");
 Script.complete();

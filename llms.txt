@@ -12,5 +12,5 @@
 - /widgets/PrayerTimesAwqaf.js (Medium + Lock Screen Inline/Rect/Circular)
 - /widgets/FocusTasksGlass.js (Small/Medium/Large + Lock Screen Inline/Rect/Circular)
 - /widgets/WeatherGlassSmall.js (Small + Lock Screen Inline/Rect/Circular)
-- /widgets/BatteryNextSmall.js (Small)
+- /widgets/BatteryNextSmall.js (Small + Lock Screen Inline/Rect/Circular)
 - /widgets/BlackboarderExample.js (Medium template)
